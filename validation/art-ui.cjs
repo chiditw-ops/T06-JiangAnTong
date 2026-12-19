@@ -19,6 +19,9 @@ const description = '纸雕风的白鹭和碧绿的荷塘';
 const letter = '毕业那天，我在操场捡到一枚星形的扣子。';
 const address = 'https://example.invalid/33/';
 const errors = [], sent = [], artRequests = [];
+const noCard = async p => {
+  assert.equal(await p.locator('#chooseCard,#cardPlan,#cardBudget,#base,#capacity,#binary,#write').count(),0,'NFC controls present before sealing');
+};
 const download = async (p,id) => {
   const [file] = await Promise.all([p.waitForEvent('download'), p.click(id)]);
   return file;
@@ -77,7 +80,20 @@ const app = async (browser,width,op) => {
       artRequests.push(r.request().postDataJSON());
       return r.fulfill({json:{image:fixture,model:'fixture'}});
     });
-    await p.fill('#answer',letter);
+    const answers=[letter,'希望还在读诗。','记得好好吃饭。'];
+    for(const answer of answers){
+      await p.fill('#answer',answer);
+      await noCard(p);
+      assert(!await p.isVisible('#artLaunch'));
+      await p.click('#next');
+    }
+    const full=await p.inputValue('#draft');
+    assert(answers.every(text=>full.includes(text)));
+    assert(!await p.isVisible('#artLaunch'));
+    await noCard(p);
+    await p.click('#next');
+    await p.waitForSelector('#artLaunch');
+    await noCard(p);
     const original = await picture(p);
     const generate = async () => {
       const count = artRequests.length;
@@ -107,7 +123,7 @@ const app = async (browser,width,op) => {
     await generate();
     await p.click('#artCancel');
     assert((await picture(p))===original);
-    assert.equal(await p.inputValue('#answer'),letter);
+    await noCard(p);
     await generate();
     let exported;
     if (await p.isVisible('#artDownload')) exported=await download(p,'#artDownload');
@@ -123,23 +139,24 @@ const app = async (browser,width,op) => {
     await p.click('#envelope .modes button[data-i="3"]');
     assert((await picture(p))===chosen);
     await layout(p);
-    await p.click('#chooseCard');
-    await p.click('[data-size="888"]');
-    await p.fill('#planAddress',address);
-    await p.click('#confirm');
+    await noCard(p);
     await p.click('#next');
-    for(const answer of ['希望还在读诗。','记得好好吃饭。']){
-      await p.fill('#answer',answer);
-      await p.click('#next');
-    }
+    await p.waitForSelector('#previewLetter');
+    assert.equal(await p.textContent('#previewLetter'),full);
+    assert((await picture(p))===chosen);
+    await layout(p);
+    await noCard(p);
     await p.click('#next');
-    const estimate=(await p.textContent('#cardBudget')).match(/(\d+)\s*B/);
-    assert(estimate);
+    await p.waitForSelector('#pass');
+    await noCard(p);
     await p.fill('#pass',passphrase);
     await p.fill('#again',passphrase);
     await p.check('#consent');
     await p.click('#submit');
     await p.waitForSelector('#save');
+    await p.waitForSelector('#chooseCard');
+    assert.equal(await p.locator('#base,#capacity,#binary,#write').count(),0,'Unexpected card settings before selection');
+    await layout(p);
     assert(!sent.some(([op])=>op==='put'));
     const file=await download(p,'#save');
     const html=fs.readFileSync(await file.path(),'utf8');
@@ -147,6 +164,12 @@ const app = async (browser,width,op) => {
     const encrypted=html.match(/const savedToken="(M2\.[\w-]+\.[\w-]+)";/);
     assert(encrypted,'Missing full sealed image in offline backup');
     const compact=encrypted[1].split('.').slice(0,2).join('.');
+    await p.click('#chooseCard');
+    await p.fill('#base',address);
+    await p.fill('#capacity','888');
+    await layout(p);
+    const estimate=(await p.textContent('#cardBudget')).match(/(\d+)/);
+    assert(estimate && Number(estimate[1])>0 && Number(estimate[1])<=888);
     const ndef=fs.readFileSync(await (await download(p,'#binary')).path());
     assert.equal(ndef.length,Number(estimate[1]));
     const header=ndef[0]===0xd1?5:8;
@@ -158,7 +181,7 @@ const app = async (browser,width,op) => {
     const stores=sent.filter(([op])=>op==='put');
     assert.equal(stores.length,1);
     assert(JSON.parse(stores[0][1]).envelope===encrypted[1]);
-    console.log('PASS approval, art-only payload, cancel, watermark, adopted image, downloaded image, NFC byte estimate and sealed mailbox save.');
+    console.log('PASS approval, art-only payload, cancel, watermark, preview, downloaded image, NFC after sealing, verified NDEF size and sealed mailbox save.');
     const copy=await app(browser,390,'login');
     await copy.click('#mailBox');
     await copy.click('.openMail');

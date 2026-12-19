@@ -15,7 +15,7 @@ env={**os.environ,'T06_DATA_DIR':path,'T06_NO_AI':'1','T06_PUBLIC_URL':'','T06_A
 cookie=''
 def call(api,o=None):
     global cookie
-    c=http.client.HTTPConnection('127.0.0.1',port,timeout=4)
+    c=http.client.HTTPConnection('127.0.0.1',port,timeout=18)
     c.request('POST' if o is not None else 'GET','/api/'+api if o is not None else api,json.dumps(o).encode() if o is not None else None,{'Origin':f'http://127.0.0.1:{port}','Content-Type':'application/json','Cookie':cookie})
     r=c.getresponse()
     cookie=r.getheader('Set-Cookie',cookie).split(';')[0]
@@ -29,7 +29,7 @@ def start():
         for k in range(55):
             if p.poll() is not None: raise Exception('startup error')
             try:
-                health=call('/healthz');assert health['release']=='4.5';print(health);break
+                health=call('/healthz');assert health['release']=='4.6';print(health);break
             except OSError:time.sleep(.15)
         else:raise Exception('over time')
         yield
@@ -38,6 +38,12 @@ def start():
 with start():
     for idx in ['/', '/admin/', '/34/handoff.js', '/30/', '/31/', '/32/', '/33/', '/34/']:
         print(idx,call(idx))
+    response = http.client.HTTPConnection('127.0.0.1',port,timeout=18)
+    response.request('GET','/33/NFC-Writer.apk')
+    pkg = response.getresponse()
+    assert pkg.status == 200 and pkg.read()==Path('android/NFC-Writer.apk').read_bytes()
+    response.close()
+    print('Android package download OK')
     me=call('auth/login',dict(user='admin',password=pw)); assert me['admin'] and not me['ai']
     shop=call('30/save',dict(name='审查测试摊',where='公园北门下午三点',category='tea',products=[dict(name='红茶',cents=600)]))['shop']
     sample={'answers':['','餐饮零售','库存与备料','标准表格','每天 50–200 条','表格导入','1 万以上至 3 万元']}

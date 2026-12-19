@@ -26,3 +26,9 @@ python validation/art33_test.py　模拟网关检查图像请求、隐私过滤�
 python validation/art-ui.py　隔离信箱和浏览器，模拟图像响应。检查录入、同意、预览、取消、图案标识、导出、封存、恢复和 NFC 短链接。需要 Node、Playwright、Chrome，与原有浏览器用例环境相同。
 实机验收请另测窄屏手机的软键盘、设备麦克风和真实 NFC 标签。
 python validation/nav_test.py　复测明暗主题、六个底栏入口及七个页面的八档宽度。加 --quick 可验证模拟的底部安全区和软键盘占位。
+
+4.6 回归检查
+python validation/short33_test.py　AI 精简输入、输出与授权限制。
+python validation/nfc-ui.py　通过浏览器模拟 NFC 设备，验证超容、精简、授权、拒写、回读不符、自动核验与保留原信。
+python validation/33-online.py 和 python validation/art-ui.py　验证五步流程、只在保存页显示写卡、插画及离线信件。
+实体测试另需可信 HTTPS 地址、支持 NFC 的手机、适配的空白标签和已备份的非空测试标签。
