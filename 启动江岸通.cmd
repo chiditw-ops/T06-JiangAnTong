@@ -2,7 +2,7 @@
 setlocal
 cd /d "%~dp0"
 chcp 65001 >nul
-title JiangAnTong V4.3 - 127.0.0.1:18766
+title JiangAnTong V4.4 - 127.0.0.1:18766
 set "RT=python"
 if exist ".venv\Scripts\python.exe" set "RT=.venv\Scripts\python.exe"
 "%RT%" -c "import fastapi, uvicorn, sys; assert sys.version_info[:2]>=(3,10)" >nul 2>nul

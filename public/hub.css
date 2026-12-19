@@ -5,3 +5,10 @@ html[data-theme=dark]{--paper:#201e2e;--ink:#f3f1ff;--muted:#cdc7da;--line:#4039
 html{scroll-padding-top:12px}button{touch-action:manipulation}button:not(:disabled):active{translate:0 1.5px}
 :focus-visible{outline:3px solid #8969f9;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){*{transition-duration:0s!important;animation-duration:0s!important;scroll-behavior:auto!important}}
+:root{--t06-bottom:0px}
+@media screen and (max-width:870px){
+ :root:not([data-t06-keyboard]){--t06-bottom:calc(64px + env(safe-area-inset-bottom,0px))}
+ html{scroll-padding-bottom:calc(var(--t06-bottom) + 12px)}
+ body:has(>#hub:not([hidden])){padding-bottom:var(--t06-bottom)}
+ body #toast[role=status],body #notice[aria-live]{bottom:calc(var(--t06-bottom) + 14px)}
+}

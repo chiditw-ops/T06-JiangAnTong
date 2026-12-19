@@ -26,6 +26,8 @@
   opener.setAttribute('aria-controls', 'supportBox')
   opener.innerHTML = '<svg width="18" height="18" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 14v-2a9 9 0 0 1 18 0v4c0 3.3-2.7 5.5-6.5 5.5M3 12h2a2 2 0 0 1 2 2v2a2 2 0 0 1-2 2h-.5A1.5 1.5 0 0 1 3 16.5Zm18 0h-2a2 2 0 0 0-2 2v2a2 2 0 0 0 2 2h1"/><path d="M12 21.5h2"/></svg>'
   opener.append(title)
+  opener.setAttribute('aria-label', title)
+  opener.title = title
   actions.before(opener)
   const dialog = document.createElement('dialog')
   dialog.id = 'supportBox'

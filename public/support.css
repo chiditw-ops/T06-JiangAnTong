@@ -107,7 +107,7 @@ body:has(#supportBox[open]) { overflow: hidden }
   .top:has(#supportOpen) #tools { flex-basis: 100%; justify-content: start }
 }
 @media (max-width: 770px) {
-  #envelope > header:has(#supportOpen) .actions { flex-basis: 100%; justify-content: start }
+  #envelope > header:has(#supportOpen) .actions { flex-basis: auto; justify-content: end }
   #supportOpen { min-height: 38px; padding: 6px 12px; font-size: 13px }
 }
 @media (max-width: 540px) {

@@ -169,25 +169,55 @@ dt{font-weight:650;color:var(--sub)}
 nav.row{gap:7px}.top button.mini{padding:7px 11px;font-size:13px}
 }
 @media(max-width:660px){
-.shell,main.export{width:91.5%}.brand span:last-child{display:none}
+.shell,main.export{width:91.5%}
+.top{gap:10px;padding:12px 0}
+.brand span:last-child{margin-left:2px;padding-left:8px;font-size:13px}
+#tools{flex-basis:100%;gap:9px}
+#tools .mini{flex:1 1 30%;min-height:40px;padding-inline:6px}
+/* 首页把新建入口留给主按钮，问答、报告和客服只保留一行。 */
+.shell:has(.hero) .top{gap:7px}
+.shell:has(.hero) .brand span:last-child,.shell:has(.hero) #tools [data-do=new],.hero .ask31btn{display:none}
+.shell:has(.hero) .top:has(#supportOpen) #tools,.shell:has(.hero) #tools{flex:0 0 auto;flex-wrap:nowrap;gap:7px}
+.shell:has(.hero) #tools .mini{flex:none;padding-inline:9px}
+.shell:has(.hero) #supportOpen{padding-inline:9px}
 .hero{grid-template-columns:1fr;gap:16px;margin:0 0 21px}.hero img{aspect-ratio:2.2}.hero h1{margin:0 0 11px;font-size:clamp(24px,6.8vw,33px)}.hero br{display:none}
-.hero button{font-size:15px;padding:10px 18px}.hero .row{gap:13px}
+.hero button{flex:1;font-size:15px;padding:10px 8px}.hero .row{gap:10px}.hero p{text-wrap:pretty}
 .columns{padding-top:17px;gap:23px}.examples{grid-template-columns:1fr;gap:12px}
 .case{padding:15px 16px;gap:7px;position:relative}.case .action{position:absolute;top:21px;right:14px;font-size:13px}.case .action svg{width:15px}
 h2{font-size:19px}.case strong{font-size:16px}.case small{font-size:12px}
 .historyRow .row{gap:6px}.library .historyRow{grid-template-columns:1fr}
+.reporttop .label{font-size:12px;letter-spacing:0;text-wrap:pretty}
+.reporttop .row{flex-wrap:nowrap}
+.reporttop .row button,.reporttop .label:before{flex:none}
+.reporttop h1,.chat h1{text-wrap:balance}
+.reporttop p,.chat p{text-wrap:pretty}
 .summary .metrics{grid-template-columns:1fr 1.4fr}.summary .metrics div:first-child{grid-column:1/-1}.summary .metrics div:first-child strong{font-size:23px}
-.pricing{padding:15px}.pricing input{width:112px}.pricing form{gap:9px}.pricing label{flex:1}
+.pricing{padding:15px}.pricing input{width:100%}.pricing form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pricing form button{padding-inline:7px}.pricing #feedback{grid-column:1/-1}.pricing #feedback:empty{display:none}
 .chat.panel{padding:17px}.chat .row{gap:6px}.progress{margin-bottom:18px}
 .answer button{padding:12px;min-height:50px;justify-content:flex-start;border-radius:17px}
 .answer button span{font-size:14px}.answer button svg{display:none}.answer small{font-size:12px}
 .chat .enter input,.chat .utterance input{width:100%;flex:1 1 130px;padding:10px 11px}
 .chat .enter button,.chat .utterance button{font-size:14px;padding:9px 13px}
 .filterbar input{flex-basis:100%;max-width:none}
+.filterbar .row{flex-basis:100%}.filterbar .row button{flex:1;padding-inline:7px}
 dl{grid-template-columns:58px 1fr;gap:9px}dt{font-size:14px}.repbody{display:grid;grid-template-columns:minmax(0,1fr)}
 }
-@media(max-width:400px){.summary .metrics{grid-template-columns:auto}.top{gap:10px}.top button.mini{padding:7px 10px}.brand{font-size:17px}.row.brand{gap:6px}
+@media(max-width:400px){.brand{font-size:17px}.row.brand{gap:6px}
+.summary .metrics strong{font-size:16px}
+.chat .utterance input{flex-basis:100%}.chat .utterance button{flex:1}
 .pricing label{font-size:12px}.pricing input{width:101px}.chat .answer{grid-template-columns:1fr}.answer small{margin-top:2px}.case .action{right:10px;font-size:12px}.case .row{gap:5px}.case strong{font-size:15px}.hero small{font-size:12px}
+}
+@media(max-width:379px){
+.shell:has(.hero) #supportOpen svg,.shell:has(.hero) #open31Chat svg{display:none}
+.shell:has(.hero) #tools .mini,.shell:has(.hero) #supportOpen{padding-inline:7px}
+}
+@media(max-width:365px){
+.chat h1{font-size:20px}
+.chat .enter input{flex-basis:100%}
+.chat .enter button,.chat [data-do=skip]{width:100%}
+.chat .enter{margin-bottom:10px}
+.summary .metrics{grid-template-columns:1fr}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{#hub,.top,.interactive,footer,dialog,#alert{display:none!important}.shell,main.export{width:auto}.summary,.ai,.checklist,.clarify,.plan,.pricing{break-inside:avoid}.repbody{display:block}.side,.secondary{display:block!important}.summary .metrics{display:flex;gap:22px}body{color:#17152a;background:white;font-size:11pt}html[data-theme]{--pg:#fff;--fg:#19162a;--sub:#635e73;--edge:#ddd;--violet:#5011c0;--lav:#f4f0ff;--soft:#f9f9fc;--blue:#2559b8;--gray:#514e68}}

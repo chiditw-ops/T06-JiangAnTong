@@ -117,6 +117,102 @@ dialog>*+*{margin-top:16px}dialog h2{font-size:23px}dialog .box{white-space:pre-
 .shortChoices label:has(input:checked){color:var(--tint);background:var(--lilac)}
 #result:has(.draftPair){background:transparent;padding:0;border:none}
 @media(max-width:450px){.draftPair{grid-template-columns:1fr}.draftPair p{max-height:17vh}#cardBudget{font-size:12px}.shortChoices{max-height:23vh}}
+
+/* Illustration tools and mobile writing layout */
+.cover.custom{height:auto!important;min-height:0;aspect-ratio:8/5}
+.cover.custom:after{display:none}
+.cover.custom:before{background:linear-gradient(20deg,#181231d4,transparent 62%);bottom:0}
+.cover.custom .illustration{max-width:84%;bottom:10%}
+.cover.custom .art img{object-fit:contain}
+#artBox{display:grid;gap:12px;min-width:0}
+#artBox label[for]{font-weight:650}
+#artBox select{min-width:0;max-width:100%;font:inherit;font-size:16px;border-radius:12px;border:1px solid var(--line);padding:9px;background:var(--sheets);color:var(--ink)}
+#artBox .styleRow{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center}
+#artBox .artExamples{display:flex;gap:6px;flex-wrap:wrap}
+.artExamples button{font-size:13px;padding:6px 12px;min-height:37px}
+#artBox .check{font-size:14px;line-height:1.55}
+#artStatus:empty{display:none}
+#artPreview img{display:block;width:100%;height:auto;border-radius:14px}
+#artNote{margin:8px 0}
+#artUse{width:100%}
+#artBox[aria-busy=true] #artRun{opacity:1}
+#artBox[aria-busy=true] #artRun:before{content:"";width:14px;height:14px;border:2px solid #ffffff60;border-top-color:white;border-radius:50%;animation:artSpin .85s linear infinite}
+@keyframes artSpin{to{transform:rotate(360deg)}}
+#artDownload{margin-top:10px;width:100%;font-weight:550}
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(max-content,1.35fr);gap:7px;align-items:stretch}
+.modes:before{display:none!important}
+.modes button{min-width:0;padding-inline:6px;white-space:nowrap}
+.modes #artLaunch{font-weight:650}
+.modes #artLaunch svg{width:15px;height:15px}
+.modes:has([data-i="3"]) #artLaunch{grid-column:1/-1}
+.modes [data-i="3"] .dot{background:var(--accent)}
+#artDesc{line-height:1.6;resize:vertical;min-height:86px}
+#artBox .mini{line-height:1.55}
+.illustrationNote{padding:10px 12px;border-radius:12px;background:var(--lilac);font-size:13px;color:var(--tint);line-height:1.6}
+@media(max-width:870px){
+ #envelope{width:min(96%,690px);margin:auto}
+ #envelope>header{padding:11px 2px;flex-wrap:nowrap;gap:6px}
+ #envelope .actions{margin-left:auto;gap:6px}
+ #envelope .actions button{min-height:40px}
+ #envelope main{display:flex;flex-direction:column;gap:17px;padding:clamp(12px,3.6vw,21px);border-top:0;border-radius:18px}
+ #envelope aside, #envelope article{min-width:0;width:100%}
+ #envelope .explainer{display:none}
+ #envelope .cover:not(.custom){height:clamp(128px,38vw,215px);min-height:0;border-radius:14px}
+ #envelope .modes{gap:6px;margin:10px 0 0}
+ #envelope .modes button{min-height:42px;gap:4px;padding-inline:3px}
+ #envelope .modes button .dot{height:10px;width:10px}
+ #envelope article>*+*{margin-top:13px}
+ #envelope .intro h2{font-size:clamp(19px,5.4vw,23px);line-height:1.45}
+ #envelope .intro .hint{line-height:1.55}
+ #envelope .chips{gap:6px}
+ #envelope .chip{padding:7px 9px}
+ #envelope .well textarea{min-height:99px}
+ #envelope footer{padding:14px 6px 22px}
+ #envelope .cover.custom h1{font-size:clamp(20px,5.3vw,27px)}
+ #envelope dialog{max-height:88vh;max-height:88dvh;overscroll-behavior:contain}
+ #envelope dialog .row{gap:6px}
+ #envelope #cardPlan .row{gap:6px}
+ #envelope .inline{flex-wrap:wrap}
+ #artBox{gap:10px}
+}
+@media(max-width:370px){
+ #envelope .modes button{font-size:12px}
+ #envelope .modes button .dot{display:none}
+ #envelope .actions button{padding-inline:7px;font-size:12px}
+ #envelope .subtitle{font-size:15px;white-space:nowrap}
+ #envelope .chips{gap:5px}
+ #envelope .chip{font-size:12px;padding-inline:8px}
+ .artExamples button{font-size:12px;padding-inline:8px}
+}
+
+
+@media(max-width:870px){
+ #envelope>header{padding-inline:1px}
+ #envelope>header .brand{flex:none;white-space:nowrap}
+ #envelope>header:has(#supportOpen) .actions{flex:0 0 auto;margin-left:0;flex-wrap:nowrap;white-space:nowrap}
+ #envelope>header button{white-space:nowrap}
+ #envelope aside:has(#artLaunch):has(#artDownload:not([hidden])){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 6px}
+ #envelope aside:has(#artDownload:not([hidden])) .cover{grid-column:1/-1}
+ #envelope aside:has(#artLaunch):has(#artDownload:not([hidden])) .modes{display:contents}
+ #envelope aside:has(#artDownload:not([hidden])) #artLaunch{grid-column:1/3}
+ #envelope aside:has(#artLaunch) #artDownload{grid-column:3/5;font-size:13px;margin:0;padding:5px 1px;min-height:42px}
+}
+@media(max-width:600px){
+ #envelope .brand .identity{display:none}
+ #envelope>header .subtitle{white-space:nowrap;font-size:clamp(15px,4.4vw,18px)}
+}
+@media(max-width:455px){
+ #envelope>header #supportOpen{font-size:0;gap:0;width:40px;height:40px;padding:0}
+ #envelope>header #supportOpen svg{width:18px;height:18px}
+ #envelope>header #mailBox .ico{display:none}
+ #envelope>header .actions button{padding-inline:8px;font-size:13px}
+ #envelope>header .actions #info{width:40px;min-width:40px;padding:0}
+}
+@media(max-width:350px){
+ #envelope>header,#envelope>header .actions{gap:4px}
+ #envelope>header .actions button{padding-inline:6px;font-size:12px}
+ #envelope>header .actions #info,#envelope>header #supportOpen{width:38px;min-width:38px}
+}
 </style>
 <link rel="stylesheet" href="/support.css">
 <script defer src="/support.js"></script>
@@ -134,6 +230,7 @@ dialog>*+*{margin-top:16px}dialog h2{font-size:23px}dialog .box{white-space:pre-
 <div class="timeline"></div></div>
 </figure>
 <div class="modes" aria-label="选择信笺配图" role="group"></div>
+<button type="button" id="artDownload" hidden>保存带标识的图案</button>
 <div class="explainer"><span id="asideIcon"></span><div><h3 id="sideTitle">信件由你保管</h3><p id="sideText"></p></div></div>
 </aside>
 <article aria-live="polite"></article>
@@ -155,13 +252,120 @@ const covers=pictureSources.map(src=>{const image=new Image();image.src=src;retu
 let cachedImages=null,unsavedEnvelope=false;
 const themes=[["星夜","#261062","#4462b1","#f3bc7c"],["晨湖","#0d6672","#80d6c3","#ffd677"],["远行","#e1804c","#cc6863","#633779"]];
 const short=matchMedia("(max-width:770px)");
-function paint(t){
- const art=$(".art");
- if(art.dataset.theme===String(t))return;
- art.dataset.theme=String(t);
- const pic=covers[t];pic.alt="";pic.decoding="async";
- pic.onerror=()=>pic.hidden=true;art.replaceChildren(pic)
+
+// Generated illustrations live only in this tab until the owner seals the letter.
+let customImage="",artPrompt="",artStyle="watercolor",artLoading=false,artVersion=0;
+const artTitle=()=>theme===3?"AI 信笺":themes[theme][0];
+function forgetArtwork(){
+ customImage=artPrompt="";artStyle="watercolor";artLoading=false;artVersion++;
 }
+function previewAllowed(){return online&&["talk","edit"].includes(state)}
+function paint(t){
+ const art=$(".art"),custom=t===3&&!!customImage;
+ const key=custom?"art-"+artVersion:String(t);
+ if(art.dataset.theme===key)return;
+ art.dataset.theme=key;art.closest("figure").classList.toggle("custom",custom);
+ const pic=custom?new Image():covers[t===3?0:t];
+ pic.alt=custom?"自选信笺插画 · AI 生成":"";pic.decoding="async";
+ if(custom)pic.src=customImage;
+ pic.onerror=()=>pic.hidden=true;art.replaceChildren(pic);
+}
+async function markArtwork(url){
+ if(typeof url!=="string"||url.length>17000000||!/^data:image\/(jpeg|webp|png);base64,/.test(url))throw Error("没有收到可预览的图片，请重新生成。");
+ const pic=new Image();
+ pic.src=url;await pic.decode();
+ if(!pic.naturalWidth||!pic.naturalHeight||pic.naturalWidth*pic.naturalHeight>24000000)throw Error("图片尺寸异常，请再试一次。");
+ // Centre-crop before lettering. All copies, including the stored image, use the marked bitmap.
+ const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d",{alpha:false});
+ if(!ctx)throw Error("当前浏览器无法制作信笺，请更换浏览器。");
+ for(const w of [1152,960,768]){
+  const h=Math.round(w*5/8),scale=Math.max(w/pic.naturalWidth,h/pic.naturalHeight);
+  canvas.width=w;canvas.height=h;
+  ctx.fillStyle="#f7f3ee";ctx.fillRect(0,0,w,h);ctx.imageSmoothingQuality="high";
+  const dx=(w-pic.naturalWidth*scale)/2,dy=(h-pic.naturalHeight*scale)*.4;
+  ctx.drawImage(pic,dx,dy,pic.naturalWidth*scale,pic.naturalHeight*scale);
+  ctx.save();ctx.scale(w/1152,w/1152);
+  ctx.fillStyle="rgba(18,16,40,.84)";
+  ctx.beginPath();if(ctx.roundRect)ctx.roundRect(967,644,161,54,27);else ctx.rect(967,644,161,54);ctx.fill();
+  ctx.fillStyle="#fff";ctx.font='600 35px "Microsoft YaHei", "PingFang SC", sans-serif';ctx.textAlign="center";ctx.textBaseline="middle";
+  ctx.fillText("AI 生成",1047,672,139);ctx.restore();
+  for(const quality of [.88,.75,.62]){
+   const encoded=canvas.toDataURL("image/webp",quality);
+   if(encoded.startsWith("data:image/webp;base64,")&&encoded.length<=185000)return encoded;
+   if(!encoded.startsWith("data:image/webp;")){
+    const jpeg=canvas.toDataURL("image/jpeg",quality);if(jpeg.startsWith("data:image/jpeg;base64,")&&jpeg.length<=185000)return jpeg;
+   }
+  }
+ }
+ throw Error("图案太复杂，请用更简洁的描述再试。");
+}
+function saveArtwork(url){
+ if(!url)return;
+ const ext=url.startsWith("data:image/jpeg;")?"jpg":"webp";
+ const bin=Uint8Array.from(atob(url.split(",")[1]),c=>c.charCodeAt(0));
+ download(bin,"Mark-信笺图案-AI生成."+ext,ext==="jpg"?"image/jpeg":"image/webp")
+}
+function openArt(){
+ if(!previewAllowed())return;
+ const rev=artVersion;
+ pop("生成信笺图案",
+  '<div id="artBox"><p class="mini">只发送你填写的画面描述与画风。信件正文和口令不会随图案请求发送。</p>'+
+  '<label for="artDesc">想画什么？</label><textarea id="artDesc" aria-label="信笺画面描述" placeholder="例如，橘色晚霞下，一只白纸船漂过武汉江桥" maxlength="160" rows="3" autocomplete="off" spellcheck="false"></textarea>'+
+  '<div class="artExamples">'+["江桥晚霞","山间星空","春日花园"].map((x,i)=>'<button data-inspire="'+i+'" type="button">'+x+'</button>').join("")+'</div>'+
+  '<div class="styleRow"><label for="artStyle">画风</label><select id="artStyle"><option value="watercolor">透明水彩</option><option value="print">复古版画</option><option value="paper">层叠剪纸</option><option value="gouache">细腻水粉</option></select></div>'+
+  '<label class="check"><input id="artConsent" type="checkbox">我已核对，允许将以上描述与画风发给 AI 作图。</label>'+
+  '<button type="button" class="primary" id="artRun" disabled>'+icon("orb")+'生成图案</button>'+
+  '<div role="status" aria-live="polite" class="mini" id="artStatus"></div>'+
+  '<div id="artPreview" hidden><img alt="信笺插画预览 · AI 生成"><p id="artNote" class="mini">AI 生成 · 图片右下角已标注，采用后随信加密。</p>'+
+  '<button id="artUse" class="primary">使用这张图</button></div>'+
+  '<button id="artCancel" class="fill" type="button">取消，保留原图</button></div>');
+ const box=$("#artBox"),desc=$("#artDesc"),style=$("#artStyle"),ok=$("#artConsent"),run=$("#artRun"),msg=$("#artStatus"),preview=$("#artPreview");
+ const choices=["长江上漂着一只白纸船，武汉江桥和橘红晚霞倒映在青绿色水中","群山环绕的蓝色山谷，远处一座亮着暖灯的小屋，头顶星河璀璨","春日开满白色山茶花的花园，风吹过树荫，远处一辆橘色自行车"];
+ let proposal="",busy=false;
+ desc.value=artPrompt;style.value=artStyle;
+ const valid=()=>rev===artVersion&&box.isConnected&&dialog.open&&previewAllowed();
+ function update(){run.disabled=busy||artLoading||!desc.value.trim()||!ok.checked}
+ function change(){ok.checked=false;preview.hidden=true;proposal="";msg.textContent="";update()}
+ desc.oninput=change;style.onchange=change;ok.onchange=update;
+ box.querySelectorAll("[data-inspire]").forEach(b=>b.onclick=()=>{desc.value=choices[Number(b.dataset.inspire)];change();desc.focus()});
+ $("#artCancel").onclick=hideDialog;
+ if(artLoading)message(msg,"上一张图案还在生成中，请稍后再试。","mini");
+ run.onclick=async()=>{
+  if(!valid()||run.disabled||artLoading||busy||!ok.checked)return;
+  const description=desc.value.trim(),kind=style.value;
+  if(!description)return;
+  const controls=[desc,style,ok,...box.querySelectorAll("[data-inspire]")];
+  busy=artLoading=true;controls.forEach(el=>el.disabled=true);update();
+  preview.hidden=true;proposal="";run.textContent="正在绘制…";box.setAttribute("aria-busy","true");
+  const start=Date.now();
+  const tick=()=>{if(valid())message(msg,"正在生成插画，已等待 "+Math.floor((Date.now()-start)/1000)+" 秒。可取消，本次结果不会替换原图。","mini")};
+  tick();const timer=setInterval(tick,1000);
+  try{
+   const res=await request("art",{description,style:kind,consent:true});
+   if(!valid())return;
+   const image=await markArtwork(res.image);
+   if(!valid())return;
+   if(desc.value.trim()!==description||style.value!==kind)throw Error("画面描述已变动，请重新核对。");
+   proposal=image;
+   preview.querySelector("img").src=image;preview.hidden=false;
+   message(msg,"已生成。预览后点「使用这张图」即可换上信笺。","success");
+   requestAnimationFrame(()=>{if(valid())preview.scrollIntoView({block:"nearest"})})
+  }catch(e){if(valid())message(msg,(e.message||"生成未完成，请稍后再试。")+" 当前信笺没有改变。","warn")}
+  finally{
+   clearInterval(timer);
+   if(rev===artVersion)artLoading=false;
+   if(valid()){busy=false;controls.forEach(el=>el.disabled=false);ok.checked=false;box.setAttribute("aria-busy","false");run.textContent="重新生成";update()}
+   else if($("#artBox")&&rev===artVersion){$("#artConsent").dispatchEvent(new Event("change"));$("#artStatus").textContent="可以重新生成图案。"}
+  }
+ };
+ $("#artUse").onclick=()=>{
+  if(!valid()||!proposal||busy)return;
+  customImage=proposal;artPrompt=desc.value.trim();artStyle=style.value;theme=3;artVersion++;
+  hideDialog();draw();refreshMeter();$(".cover").scrollIntoView({block:"nearest",behavior:"auto"});
+ };
+}
+
+
 function updatedSide(){
  const copy={
  talk:["从今天的小事写起", "三个小问题，约三分钟。可以自己写，也能选一小段，让 AI 从你的文字里找出值得多聊的一刻。"],
@@ -180,7 +384,7 @@ $("#mailBox").onclick=mailBox;
 async function request(op,fields){
  if(!online||!window.T06)throw Error("服务不可用。你仍可在本机写信、加密和下载。");
  const profile=await T06.ready;
- if(op==="coach")return T06.api(op,fields)
+ if(op==="coach"||op==="art")return T06.api(op,fields)
  return T06.api(op,{...fields,owner:profile.uid})
 }
 function message(el,text,kind=''){
@@ -288,7 +492,7 @@ async function mailBox(){
     }catch(e){message(status,e.message,"warn")}finally{open.disabled=false}
    };
    remove.onclick=()=>{
-    pop("删除这封密信？",'<p>将从当前信箱删除 '+quote(title)+' 保存的信。删除无法撤销，已下载的文件和写入的卡片仍然有效。</p><div role="status" id="deleteMsg"></div><button id="keepLetter">保留这封信</button>',"确认删除",async()=>{
+    pop("删除这封密信？",'<p>将从当前信箱删除 '+quote(title)+' 保存的信。删除无法撤销，已下载的文件和卡中正文仍可使用，卡片不能再从信箱匹配配图。</p><div role="status" id="deleteMsg"></div><button id="keepLetter">保留这封信</button>',"确认删除",async()=>{
       const btn=$("#confirm"),msg=$("#deleteMsg");btn.disabled=true;$("#keepLetter").disabled=true;
       try{await request("delete",{id:item.id,consent:true});if(btn.isConnected&&dialog.open)mailBox()}
       catch(e){message(msg,e.message,"warn");if(btn.isConnected){btn.disabled=false;$("#keepLetter").disabled=false}}
@@ -298,7 +502,7 @@ async function mailBox(){
  }catch(e){message(status,e.message,"warn")}
 }
 function mayOpen(){
- return !(token||draft||answers.some(Boolean))||confirm("此操作会关闭当前信件。确认已保留需要的内容吗？")
+ return !(token||draft||customImage||answers.some(Boolean))||confirm("此操作会关闭当前信件。确认已保留需要的内容吗？")
 }
 async function cloudCopy(){
  const key=token,notify=$("#cloudMsg");
@@ -354,8 +558,9 @@ function refreshMeter(){
  wrap.dataset.over=String(q.over);
  bar.hidden=!limit;bar.max=limit||1;bar.value=Math.min(limit,q.size);
  $("#shorten").hidden=state!=="edit"||!limit;
- $("#capacityHint").hidden=!q.over;
+ $("#capacityHint").hidden=!q.over&&theme!==3;
  $("#capacityHint").textContent=state==="talk"?"定稿时可挑选保留的句子。":state==="edit"?"可精简文字、换卡或保留完整离线版。":"这张卡容量不足。可回看全文精简，或只存离线版。";
+ if(theme===3)$("#capacityHint").textContent=(q.over?"卡片空间不足。":"")+"NFC 卡只写加密正文，配图随离线文件和信箱保存。";
 }
 function mountMeter(){
  ui.firstElementChild.insertAdjacentHTML("afterend",'<div id="cardPlan"><div class="row"><button id="chooseCard" class="fill" aria-haspopup="dialog"></button><span class="mini" id="cardBudget" role="status"></span></div><progress hidden id="capacityBar" aria-label="预计占用卡片容量"></progress><div class="row"><span class="mini" id="capacityHint" hidden></span><button id="shorten" class="fill" hidden>预览精简</button></div></div>');
@@ -436,10 +641,20 @@ function hideHash(){if(location.hash)try{history.replaceState(null,"",location.p
 function draw(){updatedSide();
  $(".timeline").innerHTML=stamp.slice(0,4)+'<i></i>'+date10(stamp).slice(0,4);
  $(".modes").innerHTML=themes.map(([name,a,b,c],i)=>'<button data-i="'+i+'" aria-pressed="'+(theme===i)+'"><span class="dot" style="--sw:linear-gradient(130deg,'+a+','+b+','+c+')"></span>'+name+'</button>').join("");
+ if(customImage)$(".modes").insertAdjacentHTML("beforeend",'<button data-i="3" aria-pressed="'+(theme===3)+'"><span class="dot"></span>我的图</button>');
+ if(online)$(".modes").insertAdjacentHTML("beforeend",'<button type="button" class="ai" id="artLaunch" aria-haspopup="dialog">'+icon("orb")+(customImage?"AI 重新绘制":"AI 绘图")+'</button>');
  $(".modes").hidden=!["talk","edit"].includes(state);
- paint(theme,seed());
+ paint(theme);
+ $("#artDownload").hidden=theme!==3||!customImage||!["talk","edit","read"].includes(state);
+ $("#artDownload").onclick=()=>saveArtwork(customImage);
+ if($("#cardPlan"))refreshMeter()
 }
-$(".modes").onclick=e=>{const n=e.target.closest("button");if(!n)return;theme=Number(n.dataset.i);draw();$(".modes button[data-i='"+theme+"']").focus({preventScroll:true})};
+$(".modes").onclick=e=>{
+ const n=e.target.closest("button");if(!n)return;
+ if(n.id==="artLaunch"){openArt();return}
+ if(!n.hasAttribute("data-i"))return;
+ theme=Number(n.dataset.i);draw();$(".modes button[data-i='"+theme+"']").focus({preventScroll:true})
+};
 short.onchange=draw;
 function step(txt,n){return '<div class="row"><span class="eyebrow">'+txt+'</span><div class="progress" aria-label="第 '+n+' 步，共 5 步">'+[1,2,3,4,5].map(i=>'<span class="'+(i<=n?'on':'')+'"></span>').join("")+'</div></div>'}
 function page(st,html){state=st;$("main").dataset.stage=st;ui.innerHTML=html+'<p role="alert" class="error" id="err"></p>';ui.classList.remove("stage");void ui.offsetHeight;ui.classList.add("stage");$("#restart").innerHTML=icon('mail')+(st==="talk"&&!index?"打开旧信":"另写一封");$("#local").innerHTML=icon("lock")+(["talk","edit","seal"].includes(st)?"草稿只在本页，刷新或关闭即清除。":"请分开保管密文和口令。");draw();if(short.matches&&scrollY>60)ui.scrollIntoView({block:"start"})}
@@ -447,10 +662,10 @@ function pop(title,html,action="",fn=null){dialog.innerHTML='<div class="row"><h
 if(!online&&matchMedia("(prefers-color-scheme:dark)").matches)document.documentElement.dataset.theme="dark";
 $("#info").innerHTML=icon('lock')+'<span class="icontext">隐私说明</span>';
 
-$("#info").onclick=()=>pop("信件由你掌握",'<p>草稿只在当前页面，关闭或刷新会丢失。不会自动投递、公开或保存。约定的重读日不限制提前解锁。</p>'+(online?'<p>AI 陪写需要单独选择片段及确认发送。外部 AI 服务可能处理或保留片段，请删去所有私人信息。你也可以全程自行写信。</p><p>选择存入信箱并确认后，会在服务器保存密文、编号、归属与保存时间。可在「我的信箱」删除。访客信箱不能跨设备。</p>':'<p>离线文件只在本机运行，未连接写作助手或在线信箱。</p>')+'<p>正文、日期和配图选择在本机加密。口令不会上传，遗失无法重置。密文与口令应分别保管。向他人同时提供二者会让对方也能打开信件。</p>');
-function reset(){priorEdit=null;plannedCapacity="";if(nfcAbort)nfcAbort.abort();hideDialog();answers=["","",""];draft=original=token="";theme=index=artSeed=0;stamp=today;demo=false;hideHash();talk(0)}
+$("#info").onclick=()=>pop("信件由你掌握",'<p>草稿只在当前页面，关闭或刷新会丢失。不会自动投递、公开或保存。约定的重读日不限制提前解锁。</p>'+(online?'<p>AI 绘图只使用确认后的画面描述和画风，AI 陪写需要单独选择片段及确认发送。外部 AI 服务可能处理或保留片段，请删去所有私人信息。你也可以全程自行写信。</p><p>选择存入信箱并确认后，会在服务器保存密文、编号、归属与保存时间。可在「我的信箱」删除。访客信箱不能跨设备。</p>':'<p>离线文件只在本机运行，未连接写作助手或在线信箱。</p>')+'<p>正文、日期和配图在本机加密。AI 插画包含在完整信件中，NFC 卡仅保存加密正文。口令不会上传，遗失无法重置。密文与口令应分别保管。向他人同时提供二者会让对方也能打开信件。</p>');
+function reset(){forgetArtwork();priorEdit=null;plannedCapacity="";if(nfcAbort)nfcAbort.abort();hideDialog();answers=["","",""];draft=original=token="";theme=index=artSeed=0;stamp=today;demo=false;hideHash();talk(0)}
 function openToken(){
- pop("打开旧信",'<p>粘贴加密链接或密文。也可以直接双击已下载的加密信件。</p><textarea id="paste" rows="3" aria-label="加密链接或密文" placeholder="粘贴到这里" maxlength="18000"></textarea><p class="error" id="warn"></p>',"到解锁页",()=>{const v=$("#paste").value.trim().split("#").pop();if(!validToken(v))return $("#warn").textContent="请检查密文是否完整。";dialog.close();token=v;answers=["","",""];draft=original="";lock()});
+ pop("打开旧信",'<p>粘贴加密链接或密文。也可以直接双击已下载的加密信件。</p><textarea id="paste" rows="3" aria-label="加密链接或密文" placeholder="粘贴到这里" maxlength="367100"></textarea><p class="error" id="warn"></p>',"到解锁页",()=>{const v=$("#paste").value.trim().split("#").pop();if(!validToken(v))return $("#warn").textContent="请检查密文是否完整。";dialog.close();token=v;answers=["","",""];draft=original="";lock()});
 
  const uploader=document.createElement("input");uploader.type="file";uploader.id="importFile";uploader.accept=".html,.htm";uploader.hidden=true;
  const choose=document.createElement("button");choose.type="button";choose.textContent="选择加密信件文件";choose.id="pickFile";choose.onclick=()=>uploader.click();
@@ -459,7 +674,7 @@ function openToken(){
   const f=uploader.files[0],warn=$("#warn"),paste=$("#paste");if(!f)return;
   try{
    if(f.size>10*1024*1024)throw Error();
-   const source=await f.text(),match=source.match(/const savedToken="(M1\.[A-Za-z0-9_-]{80,6000})";/);
+   const source=await f.text(),match=source.match(/const savedToken="(M[12]\.[A-Za-z0-9_.-]{80,366001})";/);
    if(!match||!validToken(match[1]))throw Error();
    if(!warn.isConnected||!dialog.open)return;
    paste.value=match[1];warn.textContent="";$("#confirm").click()
@@ -526,28 +741,57 @@ function edit(){
  $("#back").onclick=()=>talk(0);
  $("#next").onclick=()=>{if(!draft.trim())return err("请先写好信。");seal()};
 }
-function validToken(t){
- if(!/^M1\.[A-Za-z0-9_-]{80,6000}$/.test(t))return false;
- try{const b=bytes(t);return b.length>=64&&t.slice(3)===btoa(String.fromCharCode(...b)).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"")}catch{return false}
+function base64url(data){
+ let s="";for(let i=0;i<data.length;i+=16384)s+=String.fromCharCode(...data.subarray(i,i+16384));
+ return btoa(s).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"")
 }
-function bytes(t){let s=t.slice(3).replaceAll("-","+").replaceAll("_","/");return Uint8Array.from(atob(s),x=>x.charCodeAt(0))}
+function bytes(part){return Uint8Array.from(atob(part.replaceAll("-","+").replaceAll("_","/")),c=>c.charCodeAt(0))}
+function validToken(t){
+ if(typeof t!=="string"||t.length>366004)return false;
+ const a=t.split(".");
+ if(!((a[0]==="M1"&&a.length===2)||(a[0]==="M2"&&(a.length===2||a.length===3))))return false;
+ try{return a.slice(1).every((v,i)=>{
+  if(v.length<80||v.length>(i?360000:6000)||!/^[A-Za-z0-9_-]+$/.test(v))return false;
+  const b=bytes(v);return b.length>=64&&base64url(b)===v
+ })}catch{return false}
+}
+function nfcToken(value){return value.split(".",2).join(".")}
+function compactOnly(value){return value.startsWith("M2.")&&value===nfcToken(value)}
 async function keyFor(p,salt){
  const k=await crypto.subtle.importKey("raw",by(p),"PBKDF2",false,["deriveKey"]);
  return crypto.subtle.deriveKey({name:"PBKDF2",salt,iterations:600000,hash:"SHA-256"},k,{name:"AES-GCM",length:256},false,["encrypt","decrypt"]);
 }
-async function encrypt(p){
- const plain=by(JSON.stringify([stamp,theme,draft]));
+async function sealPart(p,plain,context){
  const s=crypto.getRandomValues(new Uint8Array(16)),iv=crypto.getRandomValues(new Uint8Array(12)),k=await keyFor(p,s);
- const ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,plain);
- return "M1."+btoa(String.fromCharCode(...s,...iv,...new Uint8Array(ct))).replaceAll("+","-").replaceAll("/","_").replace(/=+$/,"");
+ const params={name:"AES-GCM",iv};if(context)params.additionalData=by(context);
+ const ct=await crypto.subtle.encrypt(params,k,plain),joined=new Uint8Array(28+ct.byteLength);
+ joined.set(s);joined.set(iv,16);joined.set(new Uint8Array(ct),28);
+ return base64url(joined)
 }
-async function decrypt(p){
- if(!validToken(token))throw Error();
- const b=bytes(token),k=await keyFor(p,b.slice(0,16));
- const raw=await crypto.subtle.decrypt({name:"AES-GCM",iv:b.slice(16,28)},k,b.slice(28)),[d,t,v]=JSON.parse(dec.decode(raw));
- if(!/^\d{4}-\d\d-\d\d$/.test(d)||![0,1,2].includes(t)||typeof v!=="string"||v.length>660)throw Error();
- return [d,t,v];
+async function unsealPart(p,part,context){
+ const b=bytes(part),k=await keyFor(p,b.slice(0,16));
+ const params={name:"AES-GCM",iv:b.slice(16,28)};if(context)params.additionalData=by(context);
+ return dec.decode(await crypto.subtle.decrypt(params,k,b.slice(28)))
 }
+async function encrypt(p){
+ const picture=theme===3?customImage:"";
+ if(theme===3&&!picture)throw Error("picture");
+ const body=await sealPart(p,by(JSON.stringify([stamp,theme,draft])));
+ if(!picture)return "M1."+body;
+ const head="M2."+body;
+ // Bind the optional picture to this exact letter. An NFC card needs only the text part.
+ return head+"."+await sealPart(p,by(picture),head);
+}
+async function decrypt(p,current){
+ if(!validToken(current))throw Error();
+ const parts=current.split("."),[d,t,v]=JSON.parse(await unsealPart(p,parts[1]));
+ if(!/^\d{4}-\d\d-\d\d$/.test(d)||!(parts[0]==="M2"?t===3:[0,1,2].includes(t))||typeof v!=="string"||v.length>660)throw Error();
+ const picture=parts.length===3?await unsealPart(p,parts[2],nfcToken(current)):"";
+ if(parts.length===3&&(!/^data:image\/(webp|jpeg);base64,[a-zA-Z0-9+/]+=*$/.test(picture)||picture.length>185000))throw Error("picture");
+ return [d,t,v,picture];
+}
+
+
 const password='<div class="pw"><input type="password" id="pass" autocomplete="new-password" placeholder="输入私人口令" aria-label="私人口令" maxlength="256"><button id="eye" aria-label="显示或隐藏口令">'+icon("eye")+'</button></div>';
 function pwSetup(fn){
  $("#eye").onclick=()=>$("#pass").type=$("#pass").type==="password"?"text":"password";
@@ -562,7 +806,7 @@ function pwSetup(fn){
  }
 }
 function seal(){
- page("seal",step("05 &nbsp; / &nbsp; 封存",5)+'<h2>把这封信留给未来。</h2><div class="box"><div class="row"><span>约定重读日</span><b>'+date10(stamp)+'</b></div><div class="row"><span>'+themes[theme][0]+' · '+draft.length+' 字符</span><button id="review" class="fill">'+icon("edit")+'回看全文</button></div></div><p class="hint">设一个独有的长口令，至少 8 位。请单独记好，遗失无法重置。知道口令且拿到卡片的人可提前拆信。</p>'+password+'<input id="again" autocomplete="new-password" type="password" placeholder="再次输入口令" aria-label="再次输入口令" maxlength="256"><label class="check"><input id="consent" type="checkbox">我已核对内容，确认由本人加密封存，不公开。</label><button class="primary" id="submit">'+icon("lock")+'确认并加密</button>');
+ page("seal",step("05 &nbsp; / &nbsp; 封存",5)+'<h2>把这封信留给未来。</h2><div class="box"><div class="row"><span>约定重读日</span><b>'+date10(stamp)+'</b></div><div class="row"><span>'+artTitle()+' · '+draft.length+' 字符</span><button id="review" class="fill">'+icon("edit")+'回看全文</button></div></div><p class="hint">设一个独有的长口令，至少 8 位。请单独记好，遗失无法重置。知道口令且拿到卡片的人可提前拆信。</p>'+password+'<input id="again" autocomplete="new-password" type="password" placeholder="再次输入口令" aria-label="再次输入口令" maxlength="256"><label class="check"><input id="consent" type="checkbox">我已核对内容，确认由本人加密封存，不公开。</label><button class="primary" id="submit">'+icon("lock")+'确认并加密</button>');
  mountMeter();$("#review").onclick=edit;
  pwSetup(async(p,btn)=>{
  if([...p.trim()].length<8)return err("请设置至少 8 位的口令。");
@@ -570,19 +814,39 @@ function seal(){
  if(!$("#consent").checked)return err("请先勾选本人确认。");
  const v=await encrypt(p);if(!btn.isConnected)return;
  if(!$("#consent").checked||$("#pass").value!==p||$("#again").value!==p)return err("确认状态或口令已变化，请核对后重新封存。");
- priorEdit=null;token=v;unsavedEnvelope=true;answers=["","",""];original="";done();
+ if(theme!==3)forgetArtwork();artPrompt="";priorEdit=null;token=v;unsavedEnvelope=true;answers=["","",""];original="";done();
  });
 }
 function lock(){
- priorEdit=null;hideDialog();demo=false;theme=artSeed=0;draft=original="";answers=["","",""];stamp=today;hideHash();
+ forgetArtwork();priorEdit=null;hideDialog();demo=false;theme=artSeed=0;draft=original="";answers=["","",""];stamp=today;hideHash();
  page("locked",'<div class="eyebrow">PRIVATE &nbsp; / &nbsp; 私人信件</div><h2>这里有一封信，等你来拆。</h2><p class="hint">输入封存时设置的口令，仅在本机解密。打不开时请核对口令和原始链接。</p>'+password+'<button class="primary" id="submit">'+icon("lock")+'解锁信件</button><button id="another" class="fill">粘贴其他密文</button>');
  $(".timeline").innerHTML="PRIVATE LETTER";
  $("#another").onclick=openToken;
  if(!validToken(token))err("密文格式不完整。请从原始链接重新打开，或粘贴其他密文。");
- pwSetup(async(p,btn)=>{const data=await decrypt(p);if(btn.isConnected){[stamp,theme,draft]=data;read()}});
+ if(compactOnly(token)){
+   const text=online?'<label class="check"><input id="includePic" type="checkbox">同时从我的信箱匹配加密配图</label><p class="mini">卡里只有加密正文。勾选后会将这段密文发到当前账号的信箱中匹配插画，口令仅在本机使用。</p>':'<p class="mini">此副本仅含正文。要查看图案，请打开完整离线信件。</p>';
+   $("#submit").insertAdjacentHTML("beforebegin",text)
+ }
+ pwSetup(async(p,btn)=>{
+  const initial=token,option=$("#includePic"),include=option?.checked;
+  let opened=token;
+  if(include){
+   try{
+    const r=await request("illustration",{prefix:initial,consent:true});
+    if(!btn.isConnected||token!==initial||!option.checked)return;
+    if(!r.envelope?.startsWith(initial+"."))throw Error("没有匹配到加密配图。");
+    opened=r.envelope
+   }catch(e){if(btn.isConnected)err(e.message||"图案读取失败，可取消勾选后继续。");return}
+  }
+  const data=await decrypt(p,opened);
+  if(btn.isConnected&&token===initial&&$("#pass").value===p&&option?.checked===include){
+   token=opened;[stamp,theme,draft,customImage]=data;artVersion++;read()
+  }
+ });
 }
 function read(){
- page("read",'<div class="row"><span class="eyebrow">DEAR FUTURE ME</span><span class="mini">'+themes[theme][0]+' · 已解锁</span></div><h2>来自 '+stamp.replaceAll("-",".")+' 的信</h2><div class="letter" tabindex="0">'+quote(draft)+'</div><div class="hint">约定在 '+date10(stamp)+' 再读一次。</div><div class="row talkactions"><button class="secondary" id="backup">备份与写卡</button><button class="primary" id="relock">'+icon("lock")+'重新锁定</button></div>');
+ page("read",'<div class="row"><span class="eyebrow">DEAR FUTURE ME</span><span class="mini">'+artTitle()+' · 已解锁</span></div><h2>来自 '+stamp.replaceAll("-",".")+' 的信</h2><div class="letter" tabindex="0">'+quote(draft)+'</div><div class="hint">约定在 '+date10(stamp)+' 再读一次。</div><div class="row talkactions"><button class="secondary" id="backup">备份与写卡</button><button class="primary" id="relock">'+icon("lock")+'重新锁定</button></div>');
+ if(theme===3&&!customImage)$(".letter").insertAdjacentHTML("beforebegin",'<p class="illustrationNote">当前只显示正文。要看配图，请打开完整离线信件，或重新锁定后从原账号信箱匹配。</p>');
  $("#relock").onclick=lock;$("#backup").onclick=done;
 }
 function download(data,name,type){
@@ -646,7 +910,12 @@ function done(){
  artSeed=seed();draft="";hideDialog();
  page("done",'<div class="row"><span class="eyebrow">SEALED &nbsp; / &nbsp; '+date10(stamp)+'</span><span class="mark">'+icon("ok")+'</span></div><h2>信已加密，请留好备份。</h2><p class="hint">先下载加密页面，再关闭本页。十年后可离线打开，输入口令重读。</p><div class="saveline"><button class="primary" id="save">'+icon("down")+'下载加密页面</button><button class="secondary" id="test">试拆这封信</button></div><div class="box"><div class="row"><b>写入 NFC 卡</b><button class="fill" id="how">写卡说明</button></div><p class="mini" id="device"></p><label for="base">已部署本工具的可信 HTTPS 地址</label><input id="base" type="url" maxlength="1000" placeholder="https://你的域名/33/index.html" autocomplete="off" spellcheck="false" aria-describedby="nfcmsg"><div class="sizecheck"><label for="capacity">卡片可用 NDEF 容量（字节）</label><input id="capacity" type="number" min="1" max="65535" step="1" inputmode="numeric" placeholder="查卡后填" aria-describedby="nfcmsg"></div><div id="nfcmsg" class="mini" role="status"></div><div class="saveline"><button class="secondary" id="copy">'+icon("copy")+'复制链接</button><button class="secondary" id="binary">导出 NDEF</button></div><button class="primary" id="write">写入空白 NFC 卡</button><button class="secondary" id="cancelNfc" hidden>取消本次操作</button><button class="fill" id="verify">核验卡片中的链接</button><div id="notice" role="status"></div></div><button class="fill" id="copytoken">仅复制密文，可在「打开旧信」中粘贴</button>');
 
- if(online){
+ if(token.startsWith("M2.")){
+  const compact=compactOnly(token);
+  $(".saveline").insertAdjacentHTML("afterend",'<p class="illustrationNote">'+(compact?"此副本仅含加密正文，不含完整配图。若已存过信箱，可试拆并在解锁前勾选匹配配图。":"离线文件含图和正文。NFC 卡只写加密正文，若要从卡片取回图案，先保存到本人账号的信箱，读卡时勾选匹配配图。")+'</p>');
+  $("#copytoken").textContent=compact?"复制正文密文":"复制完整图文密文"
+ }
+ if(online&&!compactOnly(token)){
   $(".saveline").insertAdjacentHTML("afterend",'<div><button id="cloudBtn" class="secondary">'+icon("mail")+'存入我的信箱</button><p id="cloudMsg" role="status" class="mini">可选。仅上传密文。请保留独立备份。</p></div>');
   $("#cloudBtn").onclick=cloudCopy;
  }
@@ -659,7 +928,7 @@ function done(){
  device.textContent=direct?"浏览器提供写卡接口。请打开手机 NFC，使用自己的空白卡。":window.top!==window.self?"嵌入页面内可导出链接。手机直接读写请单独打开已部署的 HTTPS 页面。":"当前浏览器无法直接写卡。可复制链接交给写卡工具，或导出 NDEF。";
  let link="",busy=false;
  function update(){
-  plannedCapacity=capacity.validity.valid?capacity.value:"";usrbase=trustedBase(base.value.trim());link=usrbase?usrbase+"#"+token:"";
+  plannedCapacity=capacity.validity.valid?capacity.value:"";usrbase=trustedBase(base.value.trim());link=usrbase?usrbase+"#"+nfcToken(token):"";
   const size=link?ndef(link).length:0,limit=capacity.valueAsNumber,known=capacity.validity.valid&&Number.isInteger(limit),fits=known&&size<=limit;
   copy.disabled=binary.disabled=!link||busy||(!fits&&(capacity.value!==""||capacity.validity.badInput));
   write.disabled=!link||!fits||!direct||busy;write.hidden=!direct;verify.disabled=!link||busy;cancel.hidden=!busy;
@@ -714,7 +983,7 @@ if(online&&!token&&new URLSearchParams(location.search).get('view')==='mail'){
  history.replaceState(null,"",location.pathname);mailBox()
 }
 window.addEventListener("beforeunload",e=>{
- if((token&&unsavedEnvelope)||(!token&&(draft||answers.some(Boolean)))){
+ if((token&&unsavedEnvelope)||(!token&&(draft||customImage||answers.some(Boolean)))){
    e.preventDefault();e.returnValue="";
  }
 });
@@ -722,7 +991,7 @@ window.addEventListener("hashchange",()=>{
  const incoming=location.hash.slice(1);if(!incoming)return;
  hideHash();
  if(incoming===token)return;
- if((draft||answers.some(Boolean)||token)&&!confirm("打开另一封信？未导出的当前内容会被清除。"))return;
+ if((draft||customImage||answers.some(Boolean)||token)&&!confirm("打开另一封信？未导出的当前内容会被清除。"))return;
  if(nfcAbort)nfcAbort.abort();unsavedEnvelope=false;token=incoming;lock();
 });
 document.addEventListener("visibilitychange",()=>{if(document.hidden&&state==="read")lock()});

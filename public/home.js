@@ -4,7 +4,7 @@ const menu=[
  ['市集开店','三句话，开一家街角小店','核对 AI 整理的商品和标价，检查宣传用语，顾客扫码就能询价。','巷里集','开店 摊主 摊位 问价格 询价 花摊 专卖 商品 定价 市集 分享 营业 扫码 二维码 店铺','<path d="M3 10 5 4h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 13v7h14v-7m-9 7v-5h4v5"/>'],
  ['企业诊断','预算有限，哪个流程先改？','从一张业务样单出发，按问题和预算比较三种 AI 方案。','知径','诊断 报价 经营 盘点 管理 AI 流程 库存 对账 制造 提效 预算 改造 样单 质检 整改 报告 成本 企业','<path d="M4 3v17h17M9 15v-3m5 3V9m5 6V5"/>'],
  ['住客服务','入住巴公房子，先读这份指南','中英文询问早餐、出行和建筑故事，也可以直接联系接待台。','巴公房子','住宿 酒店 客房 住客 问答 翻译 交通 景点 入住 退房 早餐 前台 洗衣 历史 接待 房子 guest hotel reception breakfast','<path d="M4 21v-9a8 8 0 0 1 16 0v9M2 21h20M9 21v-9a3 3 0 1 1 6 0v9M5 4l2 2m10 0 2-2"/>'],
- ['时间胶囊','寄给十年后的自己，写点什么？','边写边看卡片容量，复核原话，再选存入私人信箱或写入 NFC 卡。','Mark 印','加密 信箱 写信 胶囊 未来 十年 寄信 隐私 密信 余量 容量 nfc 写作 封存 卡片','<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>'],
+ ['时间胶囊','寄给十年后的自己，写点什么？','写一封信，用 AI 绘制信笺，随信加密保存。可选 NFC 读信。','Mark 印','加密 信箱 写信 AI绘图 AI生成 信笺 图案 插画 配图 画风 胶囊 未来 十年 寄信 隐私 密信 余量 容量 nfc 写作 封存 卡片','<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>'],
  ['咖啡排班','远程上岗，从确认班次开始','确认上岗资格，按可用时段排班，临时替班由接班人亲自确认。','同班咖啡','机器人 排班 临时 替班 请假 培训 工时 团队 无障碍 读屏 远程 打卡 考勤 上岗 咖啡 工作 计时 结算 员工','<path d="M4 9h13v4a6.5 6.5 0 0 1-13 0ZM17 10h2a2.5 2.5 0 0 1 0 5h-2M3 21h17M8 3v2m5-2v2"/>']
 ]
 const icon=i=>'<span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+menu[i][5]+'</svg></span>'
@@ -18,7 +18,7 @@ function feature(n){
 }
 menu.forEach(([name,head,sub,label],i)=>{const btn=document.createElement('button');btn.ariaLabel='查看'+name;btn.onclick=()=>feature(i);$('dots').append(btn)})
 $('prev').onclick=()=>feature(idx-1);$('next').onclick=()=>feature(idx+1);feature(0)
-$('directory').innerHTML=menu.map(([name,head,sub,label],i)=>'<a class="dir" href="/'+(30+i)+'/"><small>'+label+'</small><h3>'+name+'</h3><p>'+sub+'</p><span class="directoryLink">进入服务　↗</span></a>').join('')
+$('directory').innerHTML=menu.map(([name,head,sub,label],i)=>'<a class="dir" href="/'+(30+i)+'/"><div class="mini"><img loading="lazy" alt="" src="/img/'+(30+i)+'.webp"><span class="flag">AI 生成</span></div><small>'+label+'</small><h3>'+name+'</h3><p>'+sub+'</p><span class="directoryLink">进入服务　↗</span></a>').join('')
 let tx=0,ty=0
 $('hero').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true})
 $('hero').addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>50&&Math.abs(dx)>1.7*Math.abs(dy))feature(idx+(dx<0?1:-1))},{passive:true})
@@ -114,7 +114,8 @@ async function summary(){
  $('accountTitle').textContent=user.admin?'管理员':user.user||'访客空间'
  $('tips').textContent=user.admin?'前台视角 · 管理后台在右上角':user.user?'管理我的服务':'注册后可跨设备使用'
  let names=['营业中店铺','诊断报告',r.admin?'待回复工单':'待处理请求','加密信件',r.admin?'待审工时单':'我的工时单']
- $('stats').innerHTML=names.map((n,i)=>'<a class="metric" href="/'+(30+i)+'/'+(r.admin&&(i===2||i===4)?'?manage=1'+(i===4?'#hours':''):'')+'">'+icon(i)+n+'<em>'+r.counts[i]+'</em><i>›</i></a>').join('')
+ const shortNames=['营业店铺','诊断报告',r.admin?'待回复':'待处理','已存密信',r.admin?'待审工时':'工时单']
+ $('stats').innerHTML=names.map((n,i)=>'<a class="metric" href="/'+(30+i)+'/'+(r.admin&&(i===2||i===4)?'?manage=1'+(i===4?'#hours':''):'')+'" aria-label="'+n+' '+r.counts[i]+'">'+icon(i)+'<span class="fullName">'+n+'</span><span class="shortName">'+shortNames[i]+'</span><em>'+r.counts[i]+'</em><i>›</i></a>').join('')
  pins()
  }catch(e){$('connection').textContent='同步失败';$('stats').textContent=e.message;$('tips').textContent='请检查服务状态';$('avatar').textContent='江';pins()}
  finally{btn.disabled=false}

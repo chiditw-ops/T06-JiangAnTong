@@ -20,3 +20,9 @@ python validation/34-ui.py　检查员工新增、重名提示、按昵称或编
 依次运行 python validation/30_browser.py、python validation/31-test.py、python validation/32-test.py、python validation/33-online.py、python validation/34-server.py、python validation/34-ui.py 。32 使用系统分配的本机空闲端口。无需单独运行 .cjs 文件。
 离线用例覆盖业务流程、报价、会话隔离、浏览器布局与异常处理，使用独立测试数据。它们不验证真实模型和实体设备。
 4.1 新增测试。可在副本中依次执行 python validation/30_ai.py、python validation/31-test.py --ui、python validation/32-ai.py、python validation/search.py 。搜索测试另需 Python 版 Playwright。企业诊断浏览器测试使用 18941 端口。测试不会使用真实客户资料。
+
+4.4 回归检查
+python validation/art33_test.py　模拟网关检查图像请求、隐私过滤、授权及错误分支。
+python validation/art-ui.py　隔离信箱和浏览器，模拟图像响应。检查录入、同意、预览、取消、图案标识、导出、封存、恢复和 NFC 短链接。需要 Node、Playwright、Chrome，与原有浏览器用例环境相同。
+实机验收请另测窄屏手机的软键盘、设备麦克风和真实 NFC 标签。
+python validation/nav_test.py　复测明暗主题、六个底栏入口及七个页面的八档宽度。加 --quick 可验证模拟的底部安全区和软键盘占位。

@@ -14,15 +14,23 @@ def init(db):
     db.execute("CREATE INDEX IF NOT EXISTS p33_recent ON p33_letters(owner,created DESC)")
 
 
-def valid_envelope(value):
-    if not isinstance(value, str) or not re.fullmatch(r"M1\.[A-Za-z0-9_-]{80,6000}", value):
+def _part(value, maximum):
+    if not 80 <= len(value) <= maximum or not re.fullmatch(r"[A-Za-z0-9_-]+",value):
         return False
     try:
-        payload = base64.urlsafe_b64decode(value[3:] + '===')
-        return len(payload) >= 64 and base64.urlsafe_b64encode(payload).decode().rstrip('=') == value[3:]
+        payload = base64.urlsafe_b64decode(value + '===')
+        return len(payload) >= 64 and base64.urlsafe_b64encode(payload).decode().rstrip('=') == value
     except (TypeError, ValueError):
         return False
 
+def valid_envelope(value):
+    if not isinstance(value,str) or len(value)>366004:
+        return False
+    chunks=value.split('.',2)
+    if len(chunks)==2 and chunks[0]=='M1':
+        return _part(chunks[1],6000)
+    return (len(chunks)==3 and chunks[0]=='M2' and
+            _part(chunks[1],6000) and _part(chunks[2],360000))
 
 def private_fragment(text):
     normalized = unicodedata.normalize("NFKC", text)
@@ -64,15 +72,28 @@ def action(ctx, op, data):
         raise ValueError('无效请求。')
     if op=='coach':
         return coach(ctx,data)
-    if op not in ('list','get','put','delete'):
+    if op=='art':
+        if set(data)!={'description','style','consent'} or data['consent'] is not True:
+            raise ValueError('请仅确认发送画面描述与画风。')
+        return ctx.illustration(data['description'],data['style'])
+    if op not in ('list','get','put','delete','illustration'):
         raise ValueError('无此操作')
     if not ctx.uid or data.get('owner') != ctx.uid:
         raise PermissionError('当前账号已变化，请保留本机密信后刷新。')
-    allowed={'list':{'owner'},'get':{'owner','id'},'put':{'owner','envelope','consent'},'delete':{'owner','id','consent'}}
+    allowed={'list':{'owner'},'get':{'owner','id'},'put':{'owner','envelope','consent'},'delete':{'owner','id','consent'},
+             'illustration':{'owner','prefix','consent'}}
     if set(data)!=allowed[op]:
         raise ValueError('请勿发送正文、口令或附加信息。')
-    if op in ('put','delete') and data.get('consent') is not True:
+    if op in ('put','delete','illustration') and data.get('consent') is not True:
         raise ValueError('请先本人确认。')
+    if op=='illustration':
+        prefix=data['prefix']
+        if not isinstance(prefix,str) or not prefix.startswith('M2.') or not _part(prefix[3:],6000):
+            raise ValueError('请用有效的读卡链接。')
+        row=ctx.db.execute("SELECT envelope FROM p33_letters WHERE owner=? AND substr(envelope,1,?)=? LIMIT 1",
+                           (ctx.uid,len(prefix)+1,prefix+'.')).fetchone()
+        if row:return {'envelope':row['envelope']}
+        raise PermissionError('当前信箱未找到此配图。请用原账号打开，或取消勾选后只读正文。')
     if op=='list':
         rows=ctx.db.execute("SELECT id,created FROM p33_letters WHERE owner=? ORDER BY created DESC LIMIT 100",(ctx.uid,)).fetchall()
         return {'items':[dict(row) for row in rows]}

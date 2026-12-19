@@ -123,9 +123,28 @@ footer button{flex:none}
 #titles label{min-width:0}
 @media(max-width:550px){
  #titles{display:block}
- #desk{padding-top:21px}
+ .staffLinks{padding-block:4px;font-size:13px}
+ .serviceBar{padding:11px 0 13px}
+ .photoCopy{bottom:25px}
+ .photo #mark{right:9px;bottom:4px;padding:1px 5px;border-radius:5px;background:#180e2690}
+ #greeting{font-size:clamp(23px,6.7vw,29px)}
+ .topics,#groups{gap:6px}
+ .topics button,#groups button{flex:1 1 auto;padding-inline:6px;font-size:13px;min-height:41px}
+ .tools button{flex:auto;min-height:42px}
+ #groups{margin:12px 0 15px}
+ #catalog button{border-radius:14px}
+ #desk{padding:14px 0 30px}
+ #desk header{gap:5px;margin-bottom:12px}
+ #staffTitle{font-size:24px}
+ #desk .tabs{border-bottom:1px solid var(--edge);padding-bottom:12px;margin-bottom:12px}
  #desk .tabs button{font-size:13px;padding-inline:10px}
  #desk .editHead{gap:8px}
+ #desk #editForm{padding-top:14px;margin-top:12px}
  #desk #editForm select{padding-inline:8px}
+ #editForm .chips button{flex:auto}
+}
+@media(max-width:365px){
+ html[lang=en] .topics button{font-size:12px;padding-inline:4px}
+ html[lang=en] #groups:has(button:nth-child(4)) button{flex-basis:46%}
 }
 
