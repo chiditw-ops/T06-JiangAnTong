@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>知径 · 企业 AI 诊断</title>
+<link rel="stylesheet" href="/hub.css">
+<script defer src="/hub.js"></script>
+<link rel="stylesheet" href="/31/style.css">
+<script defer src="/31/app.js"></script>
+<link rel="stylesheet" href="/support.css">
+<script defer src="/support.js"></script>
+</head>
+<body><div id="hub"></div>
+<div class="shell">
+<header class="top">
+<div class="row brand"><span class="logomark"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 26 26"><path fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" d="M4 20V5m0 15h17M8 15l4-5 4 2 6-8m-5 0h5v5"/></svg></span>知径 <span>企业 AI 诊断</span></div>
+<nav id="tools" class="row" aria-label="诊断导航"></nav>
+</header>
+<div role="alert" id="alert" hidden></div>
+<main id="main" tabindex="-1"><p>正在打开专属报告库…</p></main>
+<dialog id="remove"><h2>删除这份访谈？</h2><p id="confirmText"></p><div class="row"><button data-do="cancel">保留</button><button class="danger" id="really">确认删除</button></div></dialog>
+<dialog id="chat31" aria-labelledby="chat31Title">
+ <div class="chat31-head row split">
+  <div><h2 id="chat31Title">AI 诊断问答</h2><small id="chat31Scope"></small></div>
+  <button type="button" class="mini" id="chat31Close" aria-label="关闭问答">关闭</button>
+ </div>
+ <div id="chat31Log" role="log" aria-label="问答内容" aria-live="polite"></div>
+ <form id="chat31Form">
+  <small id="chat31Privacy">问题、最近三轮对话、业务选项和方案要点会发送给 AI。请勿输入敏感资料。对话闲置一小时后失效，不会修改报告。</small>
+  <div id="chat31Error" role="alert" hidden></div>
+  <textarea id="chat31Input" aria-label="向 AI 提问" aria-describedby="chat31Privacy" autocomplete="off" rows="2" maxlength="400" placeholder="说说哪个环节费时，或继续追问…" required></textarea>
+  <div class="row split"><button type="button" class="mini" id="chat31Clear">清空对话</button><small id="chat31Count">0 / 400</small><button class="primary" id="chat31Send" type="submit">发送</button></div>
+ </form>
+</dialog>
+<footer>知径 · 企业 AI 诊断　 /　 估算仅供试点规划，立项前请核实供应商报价。</footer>
+</div></body></html>

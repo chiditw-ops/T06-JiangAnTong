@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>同班咖啡 · 远程工作台</title>
+<link rel="stylesheet" href="/hub.css"><script defer src="/hub.js"></script>
+<link rel="stylesheet" href="/34/desk.css">
+<script defer src="/34/voice.js"></script>
+<script defer src="/34/app.js"></script>
+</head>
+<body>
+<div id="hub"></div>
+<a class="skip" href="#view">跳至主要内容</a>
+<div class="shell">
+<nav id="workspaceNav" aria-label="切换工作区" hidden><a href="/admin/">← 返回管理后台</a><a href="/34/" id="employeeView" hidden>查看员工端 →</a><a id="managerView" href="/34/?manage=1" hidden>进入店长后台 →</a></nav>
+<header class="brandbar"><div class="identity"><span class="bean"><svg width="26" height="26" viewBox="0 0 32 32" fill="none" aria-hidden="true"><path d="M4 12h18v6a9 9 0 0 1-18 0zM22 12h3a4.5 4.5 0 0 1 0 9h-4M9 3q4 2 0 5M16 3q4 2 0 5" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M10 17v1m6-1v1" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/></svg></span><b>同班咖啡</b><span class="brandhint">远程工作台</span></div>
+<div class="actions" id="access" aria-label="辅助功能"></div>
+</header>
+<nav id="tabs" aria-label="咖啡厅工作区"></nav>
+<div id="err" role="alert"></div>
+<main id="view" tabindex="-1" aria-labelledby="pageTitle"><p role="status">正在读取班次…</p></main>
+<footer>按北京时间排班与计费 <span>·</span> 班表仅使用员工昵称</footer>
+</div>
+<div id="notice" role="status" aria-live="polite"></div>
+<dialog id="pop" aria-labelledby="title"></dialog>
+</body></html>

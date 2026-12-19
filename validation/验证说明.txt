@@ -1,0 +1,13 @@
+4.2 后台与听写检查
+
+python validation/operations_test.py　检查工单与权限、市集审核、并发处理和管理记录。
+python validation/admin_voice.py　模拟浏览器语音识别结果，在独立浏览器会话中验证前台提交与后台处理、语音填入和 42 组后台布局。需 Node.js 与 Playwright。
+python validation/local_voice.py --ui　使用 Windows 普通话语音合成与桌面识别组件，向浏览器虚拟音频设备输入合成语音，验证本机转写。使用临时文件，不会打开物理麦克风。需要可用的简体中文语音包、Windows PowerShell、Node.js、Playwright 和 Chrome 或 Edge。不同系统的识别结果可能有差异。
+python validation/34-server.py　检查员工管理权限、昵称校验、账号绑定、排班、计时和已结算工时保留。
+python validation/34-ui.py　检查员工新增、重名提示、按昵称或编号查找、编辑名字、删除确认及工时查询。语音填入使用模拟识别回调。
+其余检查沿用原版流程。
+
+﻿请在解压副本的根目录使用 Python 3.11 测试，独立于运营数据库。浏览器用例另需 Node.js、playwright 和 Chromium，CHROME_EXE 可指定浏览器路径。测试会在 validation 目录生成截图。
+依次运行 python validation/30_browser.py、python validation/31-test.py、python validation/32-test.py、python validation/33-online.py、python validation/34-server.py、python validation/34-ui.py 。32 使用系统分配的本机空闲端口。无需单独运行 .cjs 文件。
+离线用例覆盖业务流程、报价、会话隔离、浏览器布局与异常处理，使用独立测试数据。它们不验证真实模型和实体设备。
+4.1 新增测试。可在副本中依次执行 python validation/30_ai.py、python validation/31-test.py --ui、python validation/32-ai.py、python validation/search.py 。搜索测试另需 Python 版 Playwright。企业诊断浏览器测试使用 18941 端口。测试不会使用真实客户资料。

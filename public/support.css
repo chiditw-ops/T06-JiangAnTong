@@ -1,0 +1,119 @@
+#supportOpen {
+  flex: none;
+  margin-left: auto;
+  gap: 6px;
+  min-height: 40px;
+  padding: 7px 14px;
+  color: var(--accent);
+  font-size: 14px;
+  white-space: nowrap;
+}
+.top:has(#supportOpen) .brand { flex: none }
+.top:has(#supportOpen) #tools { justify-content: end }
+body:has(#supportBox[open]) { overflow: hidden }
+#supportBox {
+  width: min(534px, 94vw);
+  padding: 0;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 20px 64px #19084240;
+  overflow-wrap: anywhere;
+  margin: auto;
+}
+#supportBox .support-head,
+#supportBox .support-tools,
+#supportBox .support-meta,
+#supportBox .support-confirm {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#supportBox .support-head {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+  padding: 14px 24px;
+}
+#supportBox h2 { font-size: 22px }
+#supportBox h3 { font-size: 16px }
+#supportBox h3 span { font-size: 14px; color: var(--muted) }
+#supportClose {
+  width: 38px;
+  height: 38px;
+  min-height: 38px;
+  padding: 0;
+  font: 22px/1 Arial;
+}
+#supportBox .support-body { margin: 0; padding: 20px 24px 24px }
+#supportBox p { color: var(--muted); font-size: 13px; margin: 0 }
+#supportBox #supportForm { border-bottom: 1px solid var(--line); margin-bottom: 12px; padding-bottom: 18px }
+#supportForm label { font-weight: 700; font-size: 16px }
+#supportBox #supportHint { margin: 5px 0 12px }
+#supportMessage {
+  padding: 12px 14px;
+  display: block;
+  width: 100%;
+  min-height: 94px;
+  max-height: 40dvh;
+  resize: vertical;
+  background: var(--canvas);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.6;
+  outline-color: var(--accent);
+}
+#supportMessage::placeholder { color: var(--muted); opacity: .84 }
+#supportForm .support-tools { margin-top: 10px }
+#supportCount { color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums }
+#supportBox #supportSend { min-height: 42px; font-size: 14px; padding-inline: 20px }
+#supportFeedback:not(:empty) { color: var(--accent); font-size: 14px; margin: 6px 0 }
+#supportBox .support-error:not(:empty) { color: var(--danger) }
+#supportBox .support-link {
+  box-shadow: none;
+  margin-left: auto;
+  border: none;
+  font-size: 14px;
+  min-height: 36px;
+  padding: 5px 0 5px 6px;
+  background: transparent;
+  color: var(--accent);
+}
+#supportBox .support-link:hover { text-decoration: underline; text-underline-offset: 4px }
+#supportBox #supportScope { margin-bottom: 8px }
+#supportBox .support-empty { background: var(--canvas); border-radius: 14px; text-align: center; padding: 19px 12px; margin-top: 14px }
+#supportBox .support-ticket { padding: 8px 0 14px }
+#supportBox .support-ticket + .support-ticket { border-top: 1px solid var(--line) }
+#supportBox .support-ticket:last-child { padding-bottom: 0 }
+#supportBox .support-meta { justify-content: flex-start; font-size: 13px; color: var(--muted) }
+#supportBox .support-ticket[data-state="open"] strong { color: var(--accent) }
+#supportBox .support-ticket[data-state="answered"] strong { color: var(--ok, var(--safe)) }
+#supportBox .support-text { font-size: 15px; color: var(--ink); white-space: pre-wrap }
+#supportBox .support-reply { margin-top: 10px; background: var(--canvas); padding: 12px 15px; border-radius: 4px 15px 15px }
+#supportBox .support-reply b { display: block; color: var(--accent); font-size: 13px; margin-bottom: 4px }
+#supportBox .support-confirm { margin-top: 12px; justify-content: flex-end; flex-wrap: wrap; gap: 9px }
+#supportBox .support-confirm p { width: 100%; color: var(--ink); font-size: 14px }
+#supportBox .support-confirm button { font-size: 14px; min-height: 38px; padding-block: 6px }
+#supportBox [data-support-confirm] { color: var(--danger) }
+@media (max-width: 990px) {
+  .top:has(#supportOpen) { flex-wrap: wrap }
+  .top:has(#supportOpen) #tools { flex-basis: 100%; justify-content: start }
+}
+@media (max-width: 770px) {
+  #envelope > header:has(#supportOpen) .actions { flex-basis: 100%; justify-content: start }
+  #supportOpen { min-height: 38px; padding: 6px 12px; font-size: 13px }
+}
+@media (max-width: 540px) {
+  #supportBox { width: 100%; max-width: none; margin: auto 0 0; max-height: 94dvh; border-radius: 22px 22px 0 0 }
+  #supportBox .support-head { padding: 11px 17px }
+  #supportBox .support-body { padding: 16px 17px max(18px, env(safe-area-inset-bottom)) }
+  #supportBox h2 { font-size: 20px }
+}
+@media print { #supportOpen, #supportBox { display: none !important } }

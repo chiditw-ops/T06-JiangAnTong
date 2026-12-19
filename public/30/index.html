@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#6819df"><meta name="referrer" content="no-referrer">
+<title>巷里集 · 市集开店</title>
+<link rel="stylesheet" href="/hub.css"><link rel="stylesheet" href="/30/shop.css">
+<script defer src="/hub.js"></script><script defer src="/30/qr.js"></script><script defer src="/30/logic.js"></script><script defer src="/30/shop.js"></script>
+</head>
+<body>
+<div id="hub"></div>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<symbol id="ic-shop" viewBox="0 0 24 24"><path d="M3 10v10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V10M9 21v-7h6v7M2 8l2-5h16l2 5v1a3.3 3.3 0 0 1-6.67 0 3.33 3.33 0 0 1-6.66 0A3.3 3.3 0 0 1 2 9V8ZM8.7 8l.6-5m6 5-.6-5"/></symbol>
+<symbol id="ic-ai" viewBox="0 0 24 24"><path d="M10 4q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9ZM19 1v6m-3-3h6m-2 14v4m-2-2h4"/></symbol>
+<symbol id="ic-qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h4M14 21h3m4 0h.1m-.1-7h.1"/></symbol>
+<symbol id="ic-send" viewBox="0 0 24 24"><path d="M3 3l19 9-19 9 3-9-3-9ZM6 12h15"/></symbol>
+<symbol id="ic-add" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"/></symbol>
+<symbol id="ic-map" viewBox="0 0 24 24"><path d="M12 22s8-7 8-13a8 8 0 0 0-16 0c0 6 8 13 8 13Z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+<symbol id="ic-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+<symbol id="ic-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></symbol>
+<symbol id="ic-photo" viewBox="0 0 24 24"><rect x="2" y="4" width="20" height="16" rx="3"/><path d="m3 17 5-5 4 4 3-3 6 6"/><circle cx="15" cy="9" r="1"/></symbol>
+</svg>
+<div id="loading" class="standby" role="status">正在打开店铺…</div>
+<main id="market" hidden>
+<header class="bar merchant">
+<div class="brand"><span class="mark"><svg class="ic"><use href="#ic-shop"/></svg></span><h1>巷里集</h1><span class="slogan">市集开店</span></div>
+<div class="buttons"><button id="stores"><svg class="ic"><use href="#ic-shop"/></svg>我的店铺<span id="storeCount"></span></button><button id="clear" class="violet"><svg class="ic"><use href="#ic-add"/></svg>新建店铺</button></div>
+</header>
+<div class="layout">
+<section id="editor" class="merchant">
+<div class="heading"><div><small id="stage">创建店铺</small><h2 id="heading">三句话，开个小店</h2></div><button id="paste" class="soft"><svg class="ic"><use href="#ic-ai"/></svg>AI 整段录入</button></div>
+<p class="subline" id="account"></p>
+
+<p id="moderation" hidden role="status"></p>
+<form id="create">
+<label for="name"><span class="step">1</span>小店名称</label><input required id="name" maxlength="48" autocomplete="off" placeholder="如 江滩茶摊">
+<label for="goods"><span class="step">2</span>商品与价格<small>多种商品用逗号分开</small></label><textarea required id="goods" rows="2" maxlength="320" placeholder="如 冷泡茶12元，桂花乌龙16元"></textarea>
+<label for="where"><span class="step">3</span>出摊地点和时间</label><textarea required id="where" rows="2" maxlength="140" placeholder="如 黎黄陂路北口，周六 10:00–18:00"></textarea>
+<div class="row tools"><button type="button" id="manage"><svg class="ic"><use href="#ic-photo"/></svg>商品与配图</button>
+<button type="button" id="review" class="soft"><svg class="ic"><use href="#ic-ai"/></svg>AI 开店检查</button></div>
+<div id="notice" role="status"></div>
+<p class="legal">发布即公开店名、标价、图片和营业信息。请核实商品事实与图片授权，勿填写个人资料。</p>
+<div class="actions"><button type="button" id="draft">保存草稿</button><button class="violet action" id="publish"><span>发布店铺</span><svg class="ic"><use href="#ic-arrow"/></svg></button></div>
+</form>
+<section id="templates"><h3>按行业快速填写 · 可选</h3><div id="samples"></div></section>
+<div id="lifecycle" hidden><button id="switch"></button><button id="remove" class="danger">删除店铺</button></div>
+</section>
+<section id="preview">
+<div class="row previewBar merchant"><h3>顾客视角<span id="mode"></span></h3><button id="openShare"><svg class="ic"><use href="#ic-qr"/></svg>扫码分享</button></div>
+<article class="store">
+<div class="cover">
+<img id="cover" src="/img/30.webp" alt="">
+<div class="coverText"><span id="category"></span><h2 id="title"></h2><p><svg class="ic"><use href="#ic-map"/></svg><span id="hours"></span></p></div>
+<span class="credit">AI 生成</span></div>
+<div class="shelf"><div class="row"><h3>店内好物</h3><small id="count"></small></div><div id="items"></div></div>
+<section class="concierge" id="ask">
+<div class="row"><h3><svg class="ic"><use href="#ic-ai"/></svg>问问小店</h3><small id="chatMode"></small></div>
+<div id="thread" role="log" aria-label="店铺问答" aria-live="polite"></div>
+<div class="quick"><button class="chip">几点出摊？</button><button class="chip">20 元能买什么？</button><button class="chip">每样一件多少钱？</button></div>
+<form id="question"><input id="query" required autocomplete="off" maxlength="180" aria-label="向店铺提问" placeholder="输入品名、数量，或说说你的需求"><button class="violet" aria-label="发送"><svg class="ic"><use href="#ic-send"/></svg></button></form>
+<p class="legal" id="aiHint"></p>
+</section>
+</article>
+<div class="row rightTools"><button id="backEdit" class="merchant">返回编辑</button><button id="refresh" class="visitor">刷新店铺</button><button id="share"><svg class="ic"><use href="#ic-qr"/></svg>分享店铺</button><button id="print">打印价目表</button></div>
+</section>
+</div></main>
+<dialog id="library"><div class="row"><h2>我的店铺</h2><button class="close" aria-label="关闭">×</button></div><p class="desc">打开已有店铺即可编辑。下架后，原来的二维码会暂停访问。</p><div id="list"></div></dialog>
+<dialog id="pasteDlg"><div class="row"><h2>整段录入</h2><button class="close" aria-label="关闭">×</button></div><p class="desc">依次说出店名、商品与标价、地点与时间。用句号或换行分成三句即可直接拆分，不规则的表达可交给 AI 整理。</p>
+<form id="split"><textarea id="raw" aria-label="店铺介绍" rows="6" required maxlength="520" placeholder="我的店叫江滩茶摊。冷泡茶十二元，桂花乌龙十六块。黎黄陂路北口，周六十点到十八点。"></textarea><div class="row"><button type="button" id="voice">语音输入</button><small id="voiceState"></small></div>
+<p class="legal">选择 AI 录入会将以上公开文字交由模型处理。请核实解析结果，确认后再发布。</p><p class="error" id="invalid" role="status"></p>
+<div class="actions"><button type="submit">拆分并预览</button><button type="button" class="violet" id="extract">AI 整理并预览</button></div></form></dialog>
+<dialog id="helper"><div class="row"><h2>AI 开店检查</h2><button class="close" aria-label="关闭">×</button></div><p class="desc">AI 将核对营业信息和商品规格，提供待确认问题。不会直接改价或发布店铺。</p><p id="checked"></p><small>仅向模型发送店名、品名、出摊地点及时间，不发送图片。</small><div role="status" id="feedback"></div><button id="request" class="violet">发送并检查</button></dialog>
+<dialog id="product"><div class="row"><h2 id="detailName">商品详情</h2><button class="close" aria-label="关闭">×</button></div><img id="picture" alt=""><div class="row"><strong id="detailPrice"></strong><small id="artNote"></small></div><p class="desc" id="place"></p><button class="violet" id="toAsk">询问这件商品</button></dialog>
+<dialog id="stock"><div class="row"><h2>管理商品</h2><button class="close" aria-label="关闭">×</button></div><p class="desc">单击图片替换为实拍，或切换配图类别。图片会压缩并移除元数据，保存店铺后生效。</p>
+<form id="stockForm"><div id="stockRows"></div><button type="button" id="addItem"><svg class="ic"><use href="#ic-add"/></svg>添加商品</button>
+<div class="row select"><label for="stockCategory">店铺封面</label><select id="stockCategory"></select></div>
+<div class="error" id="stockError" role="status"></div><button class="violet" id="stockSave">更新预览</button></form>
+</dialog>
+<dialog id="modal"><div class="row"><h2>扫码分享</h2><button class="close" aria-label="关闭">×</button></div><h3 id="qrname"></h3><canvas id="code" role="img" aria-label="店铺二维码"></canvas><p class="desc" id="tip"></p><input id="link" aria-label="店铺地址" readonly><div class="actions"><button id="copy">复制链接</button><a id="save" class="button violet" download="店铺二维码.png">下载二维码</a></div><a id="visit" class="button" target="_blank" rel="noopener">打开顾客页 ↗</a></dialog>
+<dialog id="confirm"><div class="row"><h2 id="confirmTitle"></h2><button class="close" aria-label="关闭">×</button></div><p class="desc" id="confirmText"></p><div class="actions"><button id="no">取消</button><button id="yes" class="violet">确认</button></div></dialog>
+<div role="status" id="toast" hidden></div>
+</body></html>

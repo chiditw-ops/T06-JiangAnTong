@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer"><title>巴公房子 · 住客服务 | Banov House</title>
+<link rel="stylesheet" href="/hub.css"><script defer src="/hub.js"></script>
+<link rel="stylesheet" href="/32/hotel.css"><script defer src="/32/match.js"></script><script defer src="/32/hotel.js"></script>
+</head><body><div id="hub"></div>
+<nav id="workspaceNav" class="staffLinks" aria-label="切换工作区" hidden>
+<a href="/admin/" id="adminNav">← 返回管理后台</a>
+<a href="/32/?manage=1" id="staff">接待工作台</a>
+<a href="/32/" id="guestLink" hidden>查看住客端 →</a>
+</nav>
+<div id="loadError" role="alert" class="hotel" hidden></div>
+<main class="hotel" id="guest">
+<header class="serviceBar"><div class="brand"><svg viewBox="0 0 42 42" role="img" aria-label="Banov House"><path d="M3 38V21a18 18 0 0136 0v17H3ZM11 38V21a10 10 0 0120 0v17M21 11v27M11 23h20M2 38h38"/></svg><div><h1 id="brandTitle">巴公房子</h1><strong id="place">BANOV HOUSE · WUHAN</strong></div></div>
+<div class="chips"><button id="lang" type="button">English</button><button class="accent" id="connect" disabled>转前台</button></div>
+</header>
+<div class="feature">
+<aside class="photo">
+<img src="/img/32.webp" alt="巴公房子 · Banov House">
+<div class="photoCopy"><p id="eyebrow"></p><h2 id="headline"></h2><div class="chips"><button id="story" disabled></button><a id="map" rel="noopener" target="_blank" href="https://www.amap.com/place/B0JU3C3BHI"></a></div></div>
+<small id="mark">AI 生成示意图</small>
+</aside>
+<section id="askBlock">
+<div class="eyeline"><span id="serviceLabel"></span><label class="toggle"><input id="useAI" type="checkbox" checked><i></i><span id="aiName"></span></label></div>
+<h2 id="greeting"></h2>
+<form id="ask"><div class="search">
+<input id="question" aria-label="向住客助手提问" type="search" maxlength="220" required autocomplete="off" placeholder="退房后能寄存行李吗？" aria-describedby="notice" disabled>
+<button id="mic" class="round" type="button" disabled></button><button class="accent round" id="send" type="submit" disabled></button>
+</div></form>
+<div class="chips topics" id="topics"></div>
+<div class="hint" id="notice"></div>
+<div class="hint" id="speechInfo" role="status"></div>
+<div class="response" id="results" aria-live="polite"><div id="status" role="status"></div><p id="aiReply" hidden></p><div id="policyNote" hidden></div><details id="guideSource" open><summary id="sourceTitle" hidden></summary><div id="answers"></div></details></div>
+<div class="chips tools"><button id="listen" type="button" hidden></button><button id="quickDesk" hidden></button><button id="suggest" hidden></button></div>
+</section>
+</div>
+<section class="lower">
+<div class="directory"><div class="sectionTitle"><h2 id="dirTitle"></h2><button id="all" disabled></button></div>
+<div id="groups" class="chips"></div><div id="catalog"></div></div>
+<section id="inbox"><div class="sectionTitle"><h2 id="inboxTitle"></h2><button id="refresh" disabled></button></div>
+<div id="handoff" aria-live="polite"></div><p id="ticketNote" class="hint"></p><p id="ticketStatus" class="hint" role="status"></p></section>
+</section>
+<footer><span id="address"></span></footer>
+</main>
+<main id="desk" aria-labelledby="staffTitle" lang="zh-CN" hidden>
+<header><div><span class="hotelName">巴公房子 · 住客服务</span><h1 id="staffTitle">接待工作台</h1></div><div id="queueCount" role="status"></div></header>
+<div class="chips tabs"><button id="workQueue">服务请求</button><button id="workBook">住宿资料</button><button id="workRefresh">刷新</button></div>
+<div id="deskNote" role="status"></div>
+<section id="requests"><p class="hint">仅接收住客选择的主题和语言。请勿询问或填写证件与联系方式，未回复的请求排在前面。</p><div id="queue"></div></section>
+<section id="manage" hidden>
+<p class="hint">请核实并发布中英文服务资料。未发布的内置内容仅作示例，公开史料不可改写。请勿填写个人资料。</p>
+<form id="editForm">
+<div class="editHead"><label for="entry">主题</label><select id="entry"></select><button id="newEntry" type="button">新增</button></div>
+<div id="titles"><label>中文主题<input id="titleZh" maxlength="18" lang="zh-CN"></label><label>English title<input id="titleEn" maxlength="42" lang="en-US"></label></div>
+<label>中文内容<textarea id="descZh" maxlength="340" rows="3" required></textarea></label>
+<label>English<textarea id="descEn" maxlength="640" rows="4" required lang="en-US"></textarea></label>
+<div class="chips"><button type="submit" class="accent" id="publish">发布更新</button><button type="button" id="removeEntry"></button></div>
+</form></section></main>
+<div id="toast" role="status" hidden></div>
+</body></html>

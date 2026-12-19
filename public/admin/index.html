@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>管理后台 · 江岸通</title>
+<link rel="icon" href="/mark.svg"><link rel="stylesheet" href="/hub.css"><link rel="stylesheet" href="/admin/console.css">
+<script defer src="/hub.js"></script><script defer src="/admin/console.js"></script>
+</head>
+<body>
+<div id="hub"></div>
+<main>
+<section id="gate" role="status">正在核对管理权限…</section>
+<div id="desk" hidden>
+<aside>
+ <h1>管理后台</h1>
+ <nav id="rail" aria-label="后台导航"></nav>
+ <div class="utilities">
+  <a id="front" href="/" target="_blank" rel="noopener">打开前台 ↗</a>
+  <button id="settings">账号与密码</button>
+ </div>
+</aside>
+<section class="workspace">
+ <div class="heading"><h2 id="title" tabindex="-1">运营概览</h2><span id="time"></span><button id="refresh" class="subtle">刷新</button></div>
+ <div id="warn" role="alert" hidden></div>
+ <div id="view" aria-busy="true"></div>
+</section>
+</div>
+</main>
+<dialog id="editor" aria-labelledby="dlgTitle">
+<form id="editForm">
+ <div class="heading"><h2 id="dlgTitle"></h2><button type="button" aria-label="关闭" id="cross">×</button></div>
+ <div class="excerpt" id="excerpt"></div>
+ <label for="response" id="inputLabel"></label>
+ <textarea id="response" maxlength="500" rows="4" required></textarea>
+ <p id="hint"></p><p id="editErr" role="alert"></p>
+ <div class="actions"><button class="subtle" type="button" id="cancel">取消</button><button class="primary" id="commit">确认</button></div>
+</form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+</body></html>
