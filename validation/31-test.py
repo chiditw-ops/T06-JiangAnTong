@@ -101,6 +101,39 @@ def tests():
     action(c,'delete',b)
     assert not c.db.execute("SELECT 1 FROM p31_chats WHERE scope=?",(b['id'],)).fetchone()
     blocked('chat',{**q,'thread':r['thread']})
+    claims=['上线后每月可多挣五千','每年可多挣五千块','预计净增八万','年多入账三万元','每月净利必达十万']
+    for phrase in claims:
+        blocked('save',{**normal,'issue':phrase})
+        blocked('chat',{'question':phrase})
+    same=['晨光工坊','生产制造','质检与异常','标准表格','每天不足 50 条','表格导入','1 万元以内']
+    draft=action(c,'save',{'answers':same,'issue':'检验单经常漏填批次'})
+    assert draft['estimate']['plans'][0]['title']=='检验单核验'
+    fixed=action(c,'save',{**draft,'issue':'检验单和分派都没问题，只需要跟踪整改逾期、复检未签收'})
+    assert fixed['estimate']['plans'][0]['title']=='整改跟踪'
+    assert fixed['estimate']['plans'][0]['max']==9000
+    repriced=action(c,'save',{**fixed,'issue':'检验单漏填批次，复检未签收'})
+    assert repriced['estimate']['plans'][0]['title']=='整改跟踪'
+    roomy=action(c,'save',{**repriced,'rates':[900,1200]})
+    assert roomy['estimate']['plans'][0]['title']=='检验单核验'
+    summary={'topic':'质检与异常','total':10,'hits':[2,1,6]}
+    blocked('save',{**roomy,'proof':summary})
+    for bad in [dict(summary,hits=[0,0,11]),dict(summary,hits=[0,-1,4]),dict(summary,total=True),dict(summary,raw='私密'),dict(summary,topic='订单处理')]:
+        blocked('save',{**roomy,'proof':bad,'confirmProof':True})
+    ranked=action(c,'save',{**roomy,'proof':summary,'confirmProof':True})
+    assert ranked['estimate']['plans'][0]['title']=='整改跟踪' and ranked['proof']==summary
+    assert action(c,'get',ranked)['estimate']==ranked['estimate']
+    assert action(c,'chat',{'question':'谁来复核？','id':ranked['id']})['answer'].startswith('建议由生产主管')
+    for phrase in claims:
+        c.ai=lambda *_:stub('','').replace('负责人对照原始样单确认差异清单。',phrase)
+        blocked('analyze',ranked)
+    c.ai=stub
+    legacy={**ranked,'issue':claims[0],'answers':[claims[1]]+same[1:],'ai':json.loads(stub('','').replace('负责人对照原始样单确认差异清单。',claims[2]))}
+    c.db.execute('UPDATE p31_reports SET body=? WHERE id=?',(json.dumps(legacy,ensure_ascii=False),ranked['id']))
+    filtered=action(c,'get',ranked)
+    assert filtered['redacted'] and not filtered['issue'] and not filtered['ai']
+    assert all(x not in json.dumps([filtered,action(c,'list',{})],ensure_ascii=False) for x in claims)
+    action(c,'delete',ranked)
+    print('PASS same industry / distinct priority, cost sensitivity, evidence consent / count validation, history redaction, AI and chat guardrails')
     print('PASS multi-turn context, disclosure controls, quotation/benefit boundaries, concurrent clear, expiration, deletion and cross-user separation')
     assert not action(c,'list',{})['items']
     print('PASS',cases,'combinations + user isolation, conflicts, rate changes, AI fallback, redaction, revision, tasks and deletion')
@@ -109,7 +142,7 @@ if __name__=='__main__':
     if '--ui' in sys.argv:
         with tempfile.TemporaryDirectory() as d:
             os.environ['T06_DATA_DIR']=d
-            os.environ['T06_PORT']='18941'
+            os.environ['T06_PORT']=os.environ.get('T06_TEST31_PORT','18941')
             class TestProvider:
                 token='test'
                 def complete(self,uid,ip,system,user):
@@ -118,7 +151,7 @@ if __name__=='__main__':
             server.Provider=TestProvider
             server.init()
             import threading,subprocess,time
-            svc=server.uvicorn.Server(server.uvicorn.Config(server.app,host='127.0.0.1',port=18941,log_level='error'))
+            svc=server.uvicorn.Server(server.uvicorn.Config(server.app,host='127.0.0.1',port=int(os.environ['T06_PORT']),log_level='error'))
             t=threading.Thread(target=svc.run,daemon=True);t.start()
             try:
                 time.sleep(1)

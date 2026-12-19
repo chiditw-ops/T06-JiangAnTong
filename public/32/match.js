@@ -2,15 +2,15 @@ const faq={
 river:[/江滩|看江|江景|江边|江畔|滨江|沿江|长江|river.?side|river.?front|river.?bank|yangtze|by the river|river view/],
 airportMetro:[/(?=.*(?:机场|飞机|airport|tianhe|flight))(?=.*(?:地铁|轨道|metro|subway|underground|transit))/],
 breakfast:[/早餐|早饭|过早|早點|早点|含早|breakfast|brunch|morning meal/],
-early:[/早到|提前.{0,4}到|中午到|上午到|提前.{0,5}入住|早.{0,3}入住|(?:arriv|check.?in|key|train).{0,50}(?:at noon|before noon|in the morning)|early.{0,12}(arrival|check.?in)|arriv.*early|check.?in early|before.*check.?in/],
-late:[/延[时迟长后]|(?:下午|晚一点).{0,8}退房|退房.{0,12}(?:下午|延迟|晚一点)|check.?out.{0,25}(?:past|after|instead|later|[1-9]\s*(?:pm|p\.m))|晚[点些]?(退|离)|推迟|late.{0,5}check.?out|check.?out.*late|stay.*past noon|推后退|迟退/],
+early:[/早到|提前.{0,6}(?:到店|拿房|入住|领房卡|进房|登记)|(?:上午|中午|早上|清晨|一早).{0,12}(?:到[店达]?|入住|进房|拿房|领房卡)|早.{0,3}入住|(?:arriv|check.?in|key|train|access .{0,8}room).{0,50}(?:at noon|before (?:noon|lunch|midday)|in the morning|[789]\s*a\.?m)|early.{0,12}(arrival|check.?in)|arriv.*early|check.?in early|before.*check.?in/],
+late:[/延[时迟长后].{0,6}(?:退|离|住|房)|(?:下午|晚一点).{0,8}退房|退房.{0,12}(?:下午|延迟|晚一点)|(?:check.?out|keep .{0,12}room|stay .{0,12}room|vacate|leave the room).{0,25}(?:past|after|instead|later|[1-9]\s*(?:pm|p\.m)|this afternoon)|晚[点些]?(退|离)|推迟.{0,6}(?:退|离)|late.{0,5}check.?out|check.?out.*late|stay.*(?:past|after|beyond) (?:noon|midday)|推后退|迟退/],
 checkout:[/退房|离店|退室|退间|还房卡|check.?out|vacate|have to leave/],
 bags:[/寄存|行李|箱子|寄放|存包|luggage|suitcase|bags?\b|baggage/],
-checkin:[/入住|办理|登記|登记|身份证|护照|房卡|拿房|check.?in|arrival|arrive|passport|documents?|identification|id card|room key/],
-wifi:[/无线|联网|网络|上网|连网|密码|wifi|wi.fi|get online|go online|connect to the web|internet|network|password/],
+checkin:[/入住|登記|登记|身份证|护照|房卡|拿房|进房|到店|check.?in|arrival|arrive|passport|documents?|identification|id card|room key/],
+wifi:[/无线|联网|网络|上网|连网|密码|wifi|wi.fi|(?:get(?:ting)?|go(?:ing)?|connect(?:ing)?) online|connect to the web|internet|network|password/],
 lift:[/电梯|升降梯|轮椅|无障碍|楼梯|台阶|坡道|拐杖|助行器|行[走动]不便|不方便.{0,5}(?:上楼|爬楼|下楼)|爬不了楼|免爬楼|(?:上|爬|下)不[去动了]楼|\b(?:elevators?|lifts?|wheel[ -]?chairs?|walkers?|crutches|ramps?|stairs?|staircases?|accessibility|step[ -]?free|barrier[ -]?free|mobility (?:scooter|aid|issues?|problems?))\b|(?:without|avoid|no|any) (?:using |taking |climbing )?(?:the |any )?steps|(?:hotel|building|entrance|room|floor|it) (?:is |are )?accessible|accessible (?:route|rooms?|entrance|access)|difficulty (?:walking|climbing)/],
 parking:[/停车|车位|泊车|自驾|car park|\bpark(ing)?\b.*(car|vehicle)|parking|park my|park here/],
-metro:[/地铁|轻轨|轨道交通|大智路|metro|subway|underground|dazhi|transit/],
+metro:[/地铁|轻轨|轨道交通|大智路|[一二三四五六七八九十\d]+号线|metro|subway|underground|dazhi|transit|\bline\s*(?:one|six|\d{1,2})\b/],
 ride:[/机场|火车|高铁|车站|打车|出租|交通|怎么(来|去|到|走)|接送|网约|的士|飞机|airport|taxi|railway|train station|cab\b|how.*get (?:to|there|here)|transport|shuttle|directions/],
 walk:[/周边|景点|散步|好玩|逛|附近|黎黄陂|咖啡|打卡|街区|游玩|附近|推荐路线|哪些地方|nearby|neighbou?rhood|around|sights?|attractions?|walk|lihuangpi|places? to|explore|coffee|caf[eé]/],
 restore:[/修缮|改造|修复|修葺|开业|焕新|翻新|变成酒店|reopen|renovat|restor|open(ed)?.*hotel|become.*hotel/],
@@ -66,6 +66,10 @@ function match(raw){
   if(!/设施|配套|facilit|amenit/.test(q))omit.add('facilities')
  }
  if(keys.some(x=>['metro','parking','ride'].includes(x))&&!/散步|逛|sight|attraction/.test(q))omit.add('walk');
- if(keys.includes('invoice'))omit.add('checkout');
+ if(keys.includes('invoice')&&!/几点退房|退房时间|what time.*check.?out/.test(q))omit.add('checkout');
+ if(keys.includes('invoice')&&!/几点入住|入住时间|何时入住|什么时候入住|when.*check.?in/.test(q))omit.add('checkin');
+ if(keys.some(x=>['wifi','pet','lift','ride','parking','metro','airportMetro'].includes(x))&&!/几点入住|入住时间|何时入住|什么时候入住|when.*check.?in|what time.*check.?in|documents?|passport|身份证|护照/.test(q))omit.add('checkin')
+ if(keys.includes('history')&&keys.includes('restore')&&!/建造|建成|何时建|什么时候建|始建|建于|谁建|来历|出资|when.*built|history|when.*construct/.test(q))omit.add('history')
+ if(keys.includes('metro')&&/号线|\bline\s*(?:one|six|\d{1,2})\b/.test(q)&&!/酒店地址|address/.test(q))omit.add('addr')
  const result=keys.filter(k=>!omit.has(k));return result.length?result.slice(0,3):[keys[0]]
 }

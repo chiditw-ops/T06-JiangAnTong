@@ -12,6 +12,7 @@ import time
 import unicodedata
 
 ZONE=dt.timezone(dt.timedelta(hours=8))
+SHIFT_MS=3*60*60*1000
 NAMES='小禾 小满 青柠 松露 栗子 可可 小麦 夏至 小树 远帆 雨果 白桃 七月 星野 木槿 青山 流萤 晨光 云朵 岩松'.split()
 LESSONS=[
     ('连接与交接','接班后先核对机器人编号、画面和应急停止状态。与现场伙伴完成双向通话，确认台面没有障碍，再开始工作。','连接后第一件事是什么？',['先测试出杯','核对设备并与现场伙伴确认'],1),
@@ -50,8 +51,21 @@ def init(db):
         'CREATE TABLE IF NOT EXISTS p34_active(uid TEXT PRIMARY KEY, person INTEGER NOT NULL UNIQUE, sid TEXT NOT NULL, at INTEGER NOT NULL, start INTEGER, ms INTEGER NOT NULL, pauses INTEGER NOT NULL, changed INTEGER NOT NULL, kind TEXT NOT NULL, rate INTEGER NOT NULL, revision INTEGER NOT NULL DEFAULT 1)',
         'CREATE TABLE IF NOT EXISTS p34_times(id INTEGER PRIMARY KEY AUTOINCREMENT, uid TEXT NOT NULL, person INTEGER NOT NULL, alias TEXT NOT NULL, at INTEGER NOT NULL, end INTEGER NOT NULL, pauses INTEGER NOT NULL, sec INTEGER NOT NULL, rate INTEGER NOT NULL, cents INTEGER NOT NULL, kind TEXT NOT NULL, approved INTEGER, reviewer TEXT)',
         'CREATE INDEX IF NOT EXISTS p34_times_uid ON p34_times(uid,id DESC)',
+        '''CREATE TABLE IF NOT EXISTS p34_swaps(
+            id INTEGER PRIMARY KEY AUTOINCREMENT,slot INTEGER NOT NULL CHECK(slot BETWEEN 0 AND 27),
+            source INTEGER NOT NULL,target INTEGER NOT NULL,sourceAlias TEXT NOT NULL,targetAlias TEXT NOT NULL,
+            source_uid TEXT,target_uid TEXT NOT NULL,status TEXT NOT NULL,
+            created INTEGER NOT NULL, updated INTEGER NOT NULL,pinned INTEGER NOT NULL DEFAULT 0,
+            shiftAt INTEGER NOT NULL)''',
+        "CREATE UNIQUE INDEX IF NOT EXISTS p34_pending_slot ON p34_swaps(slot) WHERE status='pending'",
+        "CREATE UNIQUE INDEX IF NOT EXISTS p34_pinned_slot ON p34_swaps(slot) WHERE pinned=1",
+        'CREATE INDEX IF NOT EXISTS p34_swaps_source ON p34_swaps(source_uid,id DESC)',
+        'CREATE INDEX IF NOT EXISTS p34_swaps_target ON p34_swaps(target_uid,id DESC)',
     ):
         db.execute(sql)
+    if 'shiftAt' not in {r[1] for r in db.execute('PRAGMA table_info(p34_swaps)')}:
+        db.execute('ALTER TABLE p34_swaps ADD COLUMN shiftAt INTEGER NOT NULL DEFAULT 0')
+        db.execute("UPDATE p34_swaps SET pinned=0,status=CASE WHEN status='pending' THEN 'expired' ELSE status END")
     # Previous releases left the original alias on archived positions. Reserve
     # an internal name by ID to free the public alias without reusing an ID.
     db.execute("""UPDATE p34_people SET alias='#removed:'||id,uid=NULL,invite=NULL,expires=0
@@ -69,8 +83,199 @@ def roster(db):
     return db.execute('SELECT * FROM p34_roster WHERE id=1').fetchone()
 
 def reschedule(db):
-    plan=schedule(availability(db))
+    avail=availability(db)
+    previous=json.loads(roster(db)['plan'])
+    locked=active_slots(db)
+    for k,p in locked.items():
+        if p not in avail or not avail[p][k]:
+            raise ValueError('这个班次正在计时或暂停中，结束计时后才能调整。')
+    pins=confirmed_slots(db)
+    for k,p in list(pins.items()):
+        if p not in avail or not avail[p][k]:
+            db.execute('UPDATE p34_swaps SET pinned=0 WHERE slot=? AND pinned=1',(k,))
+            del pins[k]
+    # Keep the recurring template, including its original owner, separate
+    # from a one-time assignment. Do not double-book the temporary cover.
+    for k,p in pins.items():
+        for i in range(k//4*4,k//4*4+4):
+            if i!=k:avail[p][i]=False
+    fixed={k:p for k,p in locked.items() if k not in pins}
+    plan=stable_schedule(avail,previous,fixed,qualified(db))
     db.execute('UPDATE p34_roster SET plan=?,version=version+1 WHERE id=1',(json.dumps(plan),))
+
+def stable_schedule(avail,previous,fixed,trained):
+    """Daily assignment DP over four slots, retaining confirmed and active shifts.
+
+    Each employee is considered once per day. For equal slot masks prefer
+    unchanged assignments, then qualified staff, then lower weekly load.
+    """
+    plan=[-1]*28
+    load={p:0 for p in avail}
+    for start in range(0,28,4):
+        block=[fixed.get(start+j,-1) for j in range(4)]
+        mask=sum(1<<j for j,p in enumerate(block) if p!=-1)
+        options={mask:((0,0,0),block)}
+        for p,row in avail.items():
+            if p in block:continue
+            for bits,(score,chosen) in list(options.items()):
+                for j in range(4):
+                    k=start+j
+                    if bits & (1<<j) or not row[k]:continue
+                    new=bits | (1<<j)
+                    rank=(score[0]+(previous[k]==p),score[1]+(p in trained),score[2]-load[p])
+                    if new not in options or rank>options[new][0]:
+                        updated=chosen.copy()
+                        updated[j]=p
+                        options[new]=(rank,updated)
+        key=max(options,key=lambda bits:(bits.bit_count(),options[bits][0]))
+        plan[start:start+4]=options[key][1]
+        for p in options[key][1]:
+            if p!=-1:load[p]+=1
+    return plan
+
+def active_slots(db):
+    # A paused job still occupies its original shift, including after a
+    # boundary. Unscheduled support never displaces the planned employee.
+    return {current_slot(r['at']):r['person'] for r in db.execute(
+        "SELECT at,person FROM p34_active WHERE kind='排班'")}
+
+def shift_at(slot,stamp):
+    """Current or next weekly occurrence. Half-open shifts in UTC+08:00."""
+    t=dt.datetime.fromtimestamp(stamp/1000,ZONE)
+    start=(t+dt.timedelta(days=(slot//4-t.weekday())%7)).replace(
+        hour=8+3*(slot%4),minute=0,second=0,microsecond=0)
+    begin=int(start.timestamp()*1000)
+    return begin if stamp<begin+SHIFT_MS else begin+7*86400000
+
+def confirmed_slots(db,stamp=None):
+    stamp=now() if stamp is None else stamp
+    locks=active_slots(db)
+    return {r['slot']:r['target'] for r in db.execute(
+        'SELECT slot,target,shiftAt FROM p34_swaps WHERE pinned=1')
+        if r['shiftAt']+SHIFT_MS>stamp or locks.get(r['slot'])==r['target']}
+
+def effective_plan(db,stamp=None):
+    plan=json.loads(roster(db)['plan'])
+    for slot,target in confirmed_slots(db,stamp).items():plan[slot]=target
+    return plan
+
+def pending_count(db):
+    return db.execute("SELECT COUNT(*) FROM p34_swaps WHERE status='pending' AND shiftAt>?",
+                      (now()-SHIFT_MS,)).fetchone()[0]
+
+def roll_over(db,stamp):
+    """Release expired covers, except shifts still clocked in or paused."""
+    cutoff=stamp-SHIFT_MS
+    jobs=active_slots(db)
+    changes=[r['id'] for r in db.execute(
+        "SELECT id,slot,target,pinned FROM p34_swaps WHERE (status='pending' OR pinned=1) AND shiftAt<=?",(cutoff,))
+        if not r['pinned'] or jobs.get(r['slot'])!=r['target']]
+    if not changes:return
+    if not db.in_transaction:
+        db.execute('BEGIN IMMEDIATE')
+        return roll_over(db,stamp)
+    db.executemany("""UPDATE p34_swaps SET pinned=0,updated=?,
+        status=CASE WHEN status='pending' THEN 'expired' ELSE status END WHERE id=?""",
+        [(stamp,i) for i in changes])
+    db.execute('UPDATE p34_roster SET version=version+1 WHERE id=1')
+
+def qualified(db):
+    return {r['id'] for r in db.execute('''SELECT p.id FROM p34_people p
+        JOIN p34_training t ON p.uid=t.uid
+        WHERE p.enabled=1 AND t.passed IS NOT NULL''')}
+
+def swap_candidates(db,plan,locked,trained):
+    active={r[0] for r in db.execute('SELECT person FROM p34_active')}
+    avail=availability(db)
+    base=json.loads(roster(db)['plan'])
+    eligible=sorted(trained-active,key=lambda p:(plan.count(p),p))
+    return [[] if owner==-1 or k in locked else
+            [p for p in eligible if avail[p][k] and p not in plan[k//4*4:k//4*4+4]
+                and all(i==k or base[i]!=p for i in range(k//4*4,k//4*4+4))]
+            for k,owner in enumerate(plan)]
+
+def swap_snapshot(ctx,state,me):
+    db=ctx.db
+    plan=state['plan']
+    locked=active_slots(db)
+    trained=qualified(db)
+    pins=confirmed_slots(db,state['stamp'])
+    state['shiftAt']=[shift_at(k,state['stamp']) for k in range(28)]
+    for job in db.execute("SELECT at FROM p34_active WHERE kind='排班'"):
+        k=current_slot(job['at'])
+        if ctx.admin or plan[k]==me:state['shiftAt'][k]=shift_at(k,job['at'])
+    visible=lambda p:ctx.admin or p==me
+    state['slotStatus']=['empty' if p<0 else 'scheduled' if not visible(p) else
+        'active' if k in locked else 'ready' if p in trained else 'draft'
+        for k,p in enumerate(plan)]
+    state['ready']=[k for k,p in enumerate(plan) if p in trained and visible(p)]
+    state['confirmed']=[k for k,p in pins.items() if visible(p)]
+    state['locked']=[k for k,p in locked.items() if visible(p)]
+    query='SELECT id,slot,source,target,sourceAlias,targetAlias,status,created,updated,shiftAt,pinned FROM p34_swaps '
+    args=()
+    if ctx.admin:
+        state['candidates']=swap_candidates(db,plan,locked,trained)
+    else:
+        query+='WHERE source_uid=? OR target_uid=? '
+        args=(ctx.uid,ctx.uid)
+    state['swaps']=[{**dict(r),'pinned':bool(r['pinned'])} for r in db.execute(query+'ORDER BY id DESC',args)]
+
+def expire_ineligible(db):
+    pending=db.execute("SELECT * FROM p34_swaps WHERE status='pending'").fetchall()
+    if not pending:return
+    plan=effective_plan(db)
+    ids={r['id']:r['uid'] for r in db.execute('SELECT id,uid FROM p34_people WHERE enabled=1')}
+    candidates=swap_candidates(db,plan,active_slots(db),qualified(db))
+    invalid=[r['id'] for r in pending if
+        plan[r['slot']]!=r['source'] or ids.get(r['source'])!=r['source_uid'] or
+        ids.get(r['target'])!=r['target_uid'] or r['target'] not in candidates[r['slot']]]
+    if invalid:
+        db.executemany("UPDATE p34_swaps SET status='expired',updated=? WHERE id=?",[(now(),i) for i in invalid])
+        db.execute('UPDATE p34_roster SET version=version+1 WHERE id=1')
+
+def swap_action(ctx,op,data):
+    db=ctx.db
+    if op in {'swapInvite','swapWithdraw'}:require_admin(ctx)
+    check_version(db,data)
+    stamp=now()
+    plan=effective_plan(db,stamp)
+    if op=='swapInvite':
+        k=data.get('slot')
+        if type(k) is not int or not 0<=k<28 or plan[k]<0:raise ValueError('请选择有排班的时段。')
+        start=shift_at(k,stamp)
+        if data.get('shiftAt',start)!=start:raise ValueError('该次班次已结束，请刷新后核对具体日期。')
+        locked=active_slots(db)
+        if k in locked:raise ValueError('当前班次正在计时或暂停中，请先完成交接并结算。')
+        if db.execute("SELECT 1 FROM p34_swaps WHERE slot=? AND status='pending'",(k,)).fetchone():
+            raise ValueError('该班次已有邀请，请等待答复或先撤回。')
+        ids=swap_candidates(db,plan,locked,qualified(db))[k]
+        if not ids:raise ValueError('暂无合适的替班伙伴。需已绑定、通过培训、时段可用、当天无班且不在计时。')
+        target=get_person(db,data.get('target'))
+        if target['id'] not in ids:raise ValueError('该伙伴无法替班，请刷新并重新选择。')
+        source=get_person(db,plan[k])
+        ident=db.execute("""INSERT INTO p34_swaps(slot,source,target,sourceAlias,targetAlias,source_uid,target_uid,status,created,updated,shiftAt)
+            VALUES(?,?,?,?,?,?,?,'pending',?,?,?)""",
+            (k,source['id'],target['id'],source['alias'],target['alias'],source['uid'],target['uid'],stamp,stamp,start)).lastrowid
+    else:
+        ident=data.get('id')
+        if type(ident) is not int or not 0<ident<2**63:raise ValueError('请选择有效的替班邀请。')
+        item=db.execute("SELECT * FROM p34_swaps WHERE id=? AND status='pending'",(ident,)).fetchone()
+        if not item or item['shiftAt']+SHIFT_MS<=stamp:raise ValueError('这条邀请已处理或失效，请刷新查看。')
+        if op!='swapWithdraw':
+            p=member(ctx)
+            if p is None or item['target_uid']!=ctx.uid or item['target']!=p['id']:
+                raise PermissionError('请让受邀伙伴本人答复。')
+        status={'swapAccept':'accepted','swapDecline':'declined','swapWithdraw':'withdrawn'}[op]
+        if op=='swapAccept':
+            k=item['slot']
+            if plan[k]!=item['source'] or get_person(db,plan[k])['uid']!=item['source_uid'] or (
+                item['target'] not in swap_candidates(db,plan,active_slots(db),qualified(db))[k]):
+                raise ValueError('班次或可用时段已变化，请店长重新邀请。')
+            db.execute('UPDATE p34_swaps SET pinned=0 WHERE slot=? AND pinned=1',(k,))
+        db.execute('UPDATE p34_swaps SET status=?,updated=?,pinned=? WHERE id=?',
+                   (status,stamp,int(op=='swapAccept'),ident))
+    db.execute('UPDATE p34_roster SET version=version+1 WHERE id=1')
+    return {'swapId':ident}
 
 def member(ctx):
     if not ctx.user:return None
@@ -85,15 +290,19 @@ def current_slot(timestamp):
 
 def snapshot(ctx,all_logs=False):
     db=ctx.db
-    me=member(ctx)
     stamp=now()
+    if ctx.user:
+        roll_over(db,stamp)
+        if not db.in_transaction:db.execute('BEGIN')
+    me=member(ctx)
     state={'admin':bool(ctx.admin),'member':me['id'] if me else None,'logged':bool(ctx.user),
         'lessons':[l[:4] for l in LESSONS],'stamp':stamp,'slot':current_slot(stamp),
-        'people':[],'plan':[],'logs':[],'stage':0,'passed':None,'live':None,'version':0}
+        'people':[],'plan':[],'logs':[],'stage':0,'passed':None,'live':None,'version':0,
+        'swaps':[],'confirmed':[],'locked':[],'ready':[],'slotStatus':[]}
     if not ctx.user:return state
     if me or ctx.admin:
         r=roster(db)
-        state.update(plan=json.loads(r['plan']),version=r['version'])
+        state.update(plan=effective_plan(db,stamp),template=json.loads(r['plan']),version=r['version'])
         rows=db.execute('''SELECT p.*, a.uid IS NOT NULL AS active, t.passed FROM p34_people p
             LEFT JOIN p34_active a ON a.uid=p.uid LEFT JOIN p34_training t ON t.uid=p.uid
             WHERE p.enabled=1 ORDER BY p.id''')
@@ -105,6 +314,7 @@ def snapshot(ctx,all_logs=False):
                 person.update(linked=bool(row['uid']),invited=row['expires']>stamp,
                               active=bool(row['active']),trained=bool(row['passed']))
             state['people'].append(person)
+        swap_snapshot(ctx,state,state['member'])
     training=db.execute('SELECT stage,passed FROM p34_training WHERE uid=?',(ctx.uid,)).fetchone()
     if training:state.update(dict(training))
     job=live(ctx)
@@ -191,6 +401,7 @@ def admin_action(ctx,op,d):
     elif op in ('remove','disconnect'):
         if db.execute('SELECT 1 FROM p34_active WHERE person=?',(pid,)).fetchone():
             raise ValueError('该员工仍在计时或暂停中，请先结束本次计时。')
+        db.execute('UPDATE p34_swaps SET pinned=0 WHERE target=? AND pinned=1',(pid,))
         if op=='remove':
             if p['uid'] and d.get('confirmLinked') is not True:
                 raise ValueError('该员工已绑定账号，请确认删除员工并解除绑定。')
@@ -246,7 +457,7 @@ def clock_action(ctx,op,d,p):
             raise PermissionError('完成全部岗前培训后才能上岗。')
         check_version(db,d)
         k=current_slot(t)
-        regular=k!=-1 and json.loads(roster(db)['plan'])[k]==p['id']
+        regular=k!=-1 and effective_plan(db,t)[k]==p['id']
         if not regular and d.get('support') is not True:raise ValueError('当前是排班外时段，请与现场伙伴确认临时支援。')
         db.execute('INSERT INTO p34_active (uid,person,sid,at,start,ms,pauses,changed,kind,rate) VALUES(?,?,?,?,?,0,0,?,?,?)',
              (uid,p['id'],secrets.token_hex(12),t,t,t,'排班' if regular else '临时支援',p['rate']))
@@ -272,17 +483,27 @@ def coach(ctx,d):
     mode=d.get('topic')
     if mode=='staffing':
         require_admin(ctx)
-        avail=availability(ctx.db)
-        plan=json.loads(roster(ctx.db)['plan'])
-        by_day=[]
-        for day in range(7):
-            k=day*4
-            by_day.append(['周'+'一二三四五六日'[day],*[sum(row[i] for row in avail.values()) for i in range(k,k+4)]])
-        vacant=['周'+'一二三四五六日'[i//4]+str(i%4*3+8)+'点' for i,p in enumerate(plan) if p<0]
-        workload=[plan.count(i) for i in avail]
-        facts={'班次起点':['8点','11点','14点','17点'],'各班候选人数':by_day,'实际空缺':vacant,
-               '每人每周班数分布':{str(i)+'班':workload.count(i) for i in range(8)}}
-        instruction='你是咖啡店调度顾问。根据每周固定班表的聚合数据，用三句简体中文给出覆盖情况、替补风险、具体沟通行动，单个候选不等于空缺。每天每人最多一班，仅在可用时段内排班，不承诺执行或更改班表，不虚构人名与事实。最多170字。'
+        db=ctx.db
+        plan=effective_plan(db)
+        trained=qualified(db)
+        locked=active_slots(db)
+        candidates=swap_candidates(db,plan,locked,trained)
+        def label(k):
+            return '周'+'一二三四五六日'[k//4]+str(k%4*3+8)+'点'
+        vacant=[label(k) for k,p in enumerate(plan) if p<0]
+        draft=[label(k) for k,p in enumerate(plan) if p>0 and p not in trained]
+        ready=sum(p in trained for p in plan)
+        counts={label(k):len(ids) for k,ids in enumerate(candidates) if plan[k]>0 and k not in locked}
+        facts={'班次总数':len(plan),'实际空缺数':len(vacant),'实际空缺':vacant,
+               '仅预排数':len(draft),'仅预排时段':draft,'具备上岗条件数（含已开工）':ready,
+               '已开工锁定数（含暂停）':len(locked),'待答复邀请数':pending_count(db),
+               '未开工且已安排班次的合格替班人数':counts,
+               '没有合格替班人选的已安排班次数':sum(n==0 for n in counts.values())}
+        instruction=('你是咖啡店调度顾问。仅按本次班表汇总，用三句简体中文给出实际空缺、预排与可上岗班次、'
+                     '替补风险和可执行建议。仅预排表示已安排但尚未绑定或未完成培训。只有已绑定且培训通过才具备上岗条件。'
+                     '合格替班人选已绑定、已培训、时段可用、当天无班且未计时。零人可替不等于空缺，已开工不得调整。'
+                     '员工本人接受后单次替班才生效。若没有合格人选，请建议先邀请绑定、培训或协商时段。'
+                     '不虚构人名、人员数量或事实，不承诺执行或更改班表。最多170字。')
         user=json.dumps(facts,ensure_ascii=False)
     elif mode=='lesson':
         i=d.get('lesson')
@@ -308,8 +529,11 @@ def action(ctx,op,data):
         require_admin(ctx)
         return {'logs':snapshot(ctx,True)['logs']}
     if not db.in_transaction:db.execute('BEGIN IMMEDIATE')
+    roll_over(db,now())
     extras={}
     if op=='claim':claim(ctx,data)
+    elif op in {'swapInvite','swapWithdraw','swapAccept','swapDecline'}:
+        extras=swap_action(ctx,op,data)
     elif op in {'auto','add','rename','remove','disconnect','rate','invite','assign'}:
         require_admin(ctx)
         extras=admin_action(ctx,op,data)
@@ -330,5 +554,7 @@ def action(ctx,op,data):
         if op=='lesson':training(ctx,data)
         else:clock_action(ctx,op,data,p)
     else:raise ValueError('无此操作。')
+    if op in {'claim','auto','add','remove','disconnect','assign','availability','start','swapAccept'}:
+        expire_ineligible(db)
     return {**snapshot(ctx),**extras}
 

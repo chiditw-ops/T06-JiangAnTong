@@ -107,7 +107,7 @@ function display(shop,reset=true){
 }
 function fill(shop,opts={}){
  if(!guest){
-  if(!opts.keep){saved=shop.id?shop:null;custom.clear()}
+  if(!opts.keep){saved=shop.id?shop:null;custom.clear();clearSource()}
   picked=opts.example??-1
   coverKind=shop.category||'market';custom=new Map(shop.products.map(p=>[cleanKey(p.name),p]))
   $('name').value=shop.name;$('where').value=shop.where;$('goods').value=asLine(shop.products)
@@ -152,14 +152,15 @@ async function openLibrary(){
  }catch(e){showError(e)}
 }
 function blank(focusName=true){
+ clearSource()
  picked=-1;custom.clear();coverKind='market';saved=null;dirty=false;$('create').reset();refreshState()
  display({name:'你的小店将在这里展示',category:'market',where:'填写出摊地点和营业时间，让顾客更容易找到你。',products:[]})
  $('items').append(node('small','填好店名、商品和出摊信息后，可预览商品并试问价格。发布后即可分享二维码。'));note('先填三句话，或点「AI 整段录入」。');if(focusName)$('name').focus()
 }
 function edit(){
  picked=-1;dirty=true;refreshState()
- try{display(formDoc());note('已更新预览，保存后生效。')}
- catch(e){note(e.message,true);$('mode').textContent='上次预览'}
+ try{const preview=formDoc();display(preview);refreshSource(preview);note('已更新预览，保存后生效。')}
+ catch(e){if(sourceDoc)$('liveProof').replaceChildren(node('p',e.message,'error'));note(e.message,true);$('mode').textContent='上次预览'}
 }
 function pending(value){
  busy=value
@@ -318,7 +319,64 @@ function updateRows(e){
   $('goods').value=line;$('stock').close();edit()
  }catch(e){$('stockError').textContent=e.message}
 }
+let sourceDoc=null,proposal=null,captureId=0
+function clearSource(){
+ sourceDoc=null;$('sourceNote').hidden=true;$('sourceNote').open=false
+ $('originalSpeech').textContent='';$('liveProof').replaceChildren()
+}
+function evidenceRows(container,checks,ai=false){
+ container.replaceChildren()
+ for(const test of checks){
+  const row=node('section'),head=node('header')
+  head.append(node('b',test.field),node('strong',test.ok?(ai?'已匹配':'一致'):(ai?'请修正':'已修改'),test.ok?'':'error'))
+  row.append(head,node('span',(ai?'原话　':'录入　')+test.source),node('p',(ai?'AI　':'当前　')+test.candidate))
+  container.append(row)
+ }
+}
+function compareDocs(a,b){
+ const keys=[['店名',a.name,b.name],['商品与标价',asLine(a.products),asLine(b.products)],['地点与时间',a.where,b.where]]
+ const canonical=s=>cleanKey(s.normalize('NFKC')).replace(/[–—]/g,'-').replace(/[。!]+$/,'')
+ return keys.map(([field,source,candidate])=>({field,source,candidate,ok:canonical(source)===canonical(candidate)}))
+}
+function refreshSource(current){
+ if(!sourceDoc)return
+ const rows=compareDocs(sourceDoc,current),count=rows.filter(x=>!x.ok).length
+ $('sourceNote').querySelector('summary').textContent=count?'核对录入原话 · '+count+' 项已修改':'核对录入原话 · 3 项一致'
+ evidenceRows($('liveProof'),rows)
+}
+function resetProof(){
+ proposal=null;$('proof').hidden=true;$('proofRows').replaceChildren()
+ $('applyAI').disabled=true;$('invalid').textContent=''
+}
+function useCapture(next,raw,ai){
+ $('pasteDlg').close()
+ fill(next,{keep:true,dirty:true,note:ai?'已确认 AI 录入结果，发布前仍可调整。':'已拆分，请核对后发布。'})
+ sourceDoc=next;$('sourceNote').hidden=false;$('sourceNote').open=false
+ $('originalSpeech').textContent=raw;refreshSource(next);$('name').focus()
+}
+function showProof(result,raw){
+ if(!Array.isArray(result.checks)||!result.checks.length)throw Error('缺少原话核对结果，请重试或直接拆分。')
+ const checks=[...result.checks],aiDoc=result.shop
+ let next
+ if(aiDoc&&checks.every(row=>row.ok)){
+  next=toDoc(parse([aiDoc.name,asLine(aiDoc.products),aiDoc.where,0]))
+  // The local parser is an independent cross-check on structured three-sentence input.
+  let receipt
+  try{receipt=splitLocal()}catch{}
+  if(receipt)checks.push(...compareDocs(receipt,next).filter(row=>!row.ok))
+  checks.push(...compareDocs(aiDoc,next).filter(row=>!row.ok))
+ }
+ const matched=!!next&&checks.every(row=>row.ok)
+ proposal=matched?{next,raw}:null
+ $('proof').hidden=false;$('invalid').textContent=''
+ $('proofHint').classList.toggle('error',!matched)
+ $('proofHint').textContent=matched?'已找到对应原话，请逐项确认后填入。此操作不会发布店铺。':'有信息与原话不一致，已阻止填入。请修正后重试，或分成三句直接拆分。'
+ evidenceRows($('proofRows'),checks,true)
+ $('applyAI').disabled=!matched
+ $('proofTitle').focus();$('proofTitle').scrollIntoView({block:'start'})
+}
 function openCapture(){
+ captureId++;resetProof()
  $('raw').value='';$('invalid').textContent='';$('voiceState').textContent='';$('pasteDlg').showModal();$('raw').focus()
 }
 function splitLocal(){
@@ -328,30 +386,23 @@ function splitLocal(){
 }
 async function split(useAI){
  const raw=$('raw').value.trim(),dlg=$('pasteDlg')
+ const request=++captureId
+ resetProof()
  try{
   if(!raw)throw Error('请先输入店铺介绍。')
-  if(exaggerated(raw))throw Error('请删除夸大宣传，再继续录入。')
-  let next
+  if(exaggerated(raw))throw Error(claimWarning([raw]).replace(/^店名/,'介绍'))
   if(useAI){
    $('extract').disabled=$('raw').disabled=$('voice').disabled=$('split').querySelector('[type=submit]').disabled=true
    $('invalid').textContent='AI 正在核对店名、标价与营业信息…'
    const result=await api('extract',{raw})
-   if(!dlg.open||raw!==$('raw').value.trim())return
-   const aiDoc=result.shop
-   const verify=toDoc(parse([aiDoc.name,asLine(aiDoc.products),aiDoc.where,0]))
-   try{
-    const receipt=splitLocal()
-    if(receipt.products.length!==verify.products.length||receipt.products.some((v,i)=>cleanKey(v.name)!==cleanKey(verify.products[i].name)||v.cents!==verify.products[i].cents)){
-     throw Error('金额或品名与原文不一致，请改用「拆分并预览」。')
-    }
-   }catch(e){if(e.message.includes('不一致'))throw e}
-   next=verify
-  }else next=splitLocal()
-  dlg.close()
-  fill(next,{keep:true,dirty:true,note:useAI?'AI 已整理，请逐一确认品名、价格和时间再发布。':'已拆分，请核对后发布。'})
-  $('name').focus()
- }catch(e){$('invalid').textContent=e.message}
- finally{$('extract').disabled=$('raw').disabled=$('voice').disabled=$('split').querySelector('[type=submit]').disabled=false}
+   if(request!==captureId||!dlg.open||raw!==$('raw').value.trim())return
+   showProof(result,raw)
+  }else useCapture(splitLocal(),raw,false)
+ }catch(e){if(request===captureId)$('invalid').textContent=e.message}
+ finally{if(request===captureId)unlockCapture()}
+}
+function unlockCapture(){
+ $('extract').disabled=$('raw').disabled=$('voice').disabled=$('split').querySelector('[type=submit]').disabled=false
 }
 function listen(){
  if(recognizer){recognizer.stop();return}
@@ -360,6 +411,7 @@ function listen(){
  try{
   const rec=new Engine();recognizer=rec;rec.lang='zh-CN';rec.interimResults=false
   rec.onresult=e=>{if(recognizer!==rec)return;const t=e.results[0][0].transcript.trim()
+   resetProof()
    $('raw').value=[$('raw').value.trim(),t].filter(Boolean).join('\n').slice(0,520);$('voiceState').textContent='已录入，请核对。'}
   rec.onerror=()=>{if(recognizer===rec)$('voiceState').textContent='语音不可用，请键入或系统听写。'}
   rec.onend=()=>{if(recognizer===rec){recognizer=null;$('voice').textContent='语音输入'}}
@@ -404,7 +456,16 @@ function merchantControls(){
  $('split').onsubmit=e=>{e.preventDefault();split(false)}
  $('extract').onclick=()=>split(true)
  $('voice').onclick=listen
- $('pasteDlg').addEventListener('close',()=>{if(recognizer){recognizer.abort();recognizer=null;$('voice').textContent='语音输入'}})
+ $('raw').addEventListener('input',resetProof)
+ $('applyAI').onclick=()=>{
+  if(!proposal||proposal.raw!==$('raw').value.trim()){resetProof();$('invalid').textContent='原话已更改，请重新核对。';return}
+  useCapture(proposal.next,proposal.raw,true)
+ }
+ $('backRaw').onclick=()=>{resetProof();$('raw').focus()}
+ $('pasteDlg').addEventListener('close',()=>{
+  captureId++;resetProof();unlockCapture();$('raw').value=''
+  if(recognizer){recognizer.abort();recognizer=null;$('voice').textContent='语音输入'}
+ })
  $('review').onclick=review
  $('manage').onclick=stockOpen
  $('stockForm').onsubmit=updateRows

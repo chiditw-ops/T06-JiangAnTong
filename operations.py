@@ -11,6 +11,7 @@ import unicodedata
 
 from engine import allow
 from features.app32 import WEEK
+from features import app30, app34
 
 DAY = 86400000
 TICKET_FIELDS = "id,area,message,reply,state,created,changed"
@@ -19,7 +20,8 @@ LOG_ACTIONS = {
     "32": {"save": "保存住客手册", "reset": "恢复内置手册", "delete": "删除手册条目", "reply": "答复住客请求"},
     "34": {"auto": "自动排班", "add": "新增员工", "rename": "修改员工昵称", "remove": "删除员工", "assign": "绑定岗位",
            "invite": "生成邀请", "disconnect": "解绑岗位", "rate": "调整时薪",
-           "availability": "调整可用时段", "approve": "核对工时"},
+           "availability": "调整可用时段", "approve": "核对工时",
+           "swapInvite": "发起替班邀请", "swapWithdraw": "撤回替班邀请"},
 }
 
 
@@ -64,6 +66,8 @@ def record(ctx, area, op, data, obj):
         target = data["id"] if op == "reply" else obj["id"]
     elif op == "auto":
         target = "周班表"
+    elif op in {"swapInvite", "swapWithdraw"}:
+        target = "替班邀请 #" + str(obj["swapId"])
     elif op == "approve":
         target = "工时单 #" + str(data["id"])
     else:
@@ -85,11 +89,13 @@ def _summary(db):
         (SELECT count(*) FROM p34_people WHERE enabled=1) AS people,
         (SELECT count(uid) FROM p34_people WHERE enabled=1) AS linked,
         (SELECT count(start) FROM p34_active) AS working,
-        (SELECT count(*) FROM p34_times WHERE approved IS NULL) AS pending,
-        (SELECT plan FROM p34_roster WHERE id=1) AS plan""", (now() - WEEK,)).fetchone()
+        (SELECT count(*) FROM p34_times WHERE approved IS NULL) AS pending""", (now() - WEEK,)).fetchone()
     result = dict(row)
-    plan = json.loads(result.pop("plan"))
-    result.update(scheduled=sum(person > 0 for person in plan), slots=len(plan), updated=now())
+    plan = app34.effective_plan(db)
+    ready = app34.qualified(db)
+    waiting = app34.pending_count(db)
+    result.update(scheduled=sum(person > 0 for person in plan), slots=len(plan), updated=now(),
+                  readySlots=sum(p in ready for p in plan), readyPeople=len(ready), swapPending=waiting)
     return result
 
 
@@ -180,6 +186,11 @@ def _moderate(ctx, data):
         if not hold:
             raise ValueError("该店铺没有发布限制。")
         active = hold["restore"]
+        if active:
+            try:
+                app30.validate_existing(row)
+            except ValueError as exc:
+                raise ValueError("恢复前需由摊主先修改并保存草稿。" + str(exc)) from None
         db.execute("DELETE FROM p30_holds WHERE sid=?", (sid,))
         label = "恢复店铺上架" if active else "解除发布限制，保留草稿"
     db.execute("UPDATE p30_stores SET active=?,rev=rev+1,changed=? WHERE sid=? AND rev=?", (active, now(), sid, rev))

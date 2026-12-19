@@ -98,9 +98,54 @@ EXAMPLES = ["每天关店前，原料库存总是和盘点数量对不上。", "
 RISK = re.compile(
     r"收益|回报|回報|营收|營收|利润|利潤|增长|获利|翻倍|翻番|稳赚|保底|保证|承诺|回本|盈利|"
     r"保證|賺|赚|增收|创收|降本|提效|省下|节省|节余|节约|回收期|百分之|百分百|ROI|"
+    r"净增|淨增|增利|净利|淨利|净入|净得|毛利|创利|增益|扭亏|翻两番|翻一番|保本|獲利|"
+    r"挣[到得取钱錢\d一二三四五六七八九十百千万亿两]|掙[到得取钱錢\d一二三四五六七八九十百千萬億兩]|"
+    r"(?:多收|多入|进账|入账|創收|效率|创效|减支|多卖|业绩|省钱|营业额|销售额|收入|产值|成本|费用|效益|销量|到账|现金流|创汇|利率).{0,8}[\d一二三四五六七八九十百千万亿两零〇壹贰叁肆伍陆柒捌玖拾佰仟萬億]+(?:元|块|万|萬|亿|千|百|成|倍|个百分点)|"
+    r"[\d一二三四五六七八九十百千万亿两零〇壹贰叁肆伍陆柒捌玖拾佰仟萬億]+(?:元|块钱|萬元|美金|人民币|美元|个百分点)|"
+    r"earn(?:ing|s)?\d|save\d|savings|returnoninvestment|"
     r"income|profit|revenue|guarantee|(?:省|效率提升|效率提高|增至|降至|降低|减少|节约|"
     r"(?:营业额|营业收入|销售额|成本|费用|收入).{0,6}(?:多|少|增|涨|减|升|降|达|提升|提高))"
     r".{0,5}[\d一二三四五六七八九十百千万亿两零〇]", re.I)
+
+# Each tuple follows BRANCHES order. Only these generic tags, never uploaded
+# rows, are used to connect client-side sample counts to plans on the server.
+SIGNALS = {
+ '客服咨询': ['答疑|反复问|重复回答|知识库|问答|开门|退房|政策','工单|投诉|分流|错分|转派','复盘|周报|归因|高频归纳'],
+ '订单处理': ['录单|抄单|抄订单|漏填|漏录|规格|录入','错价|异常单价|重复订单|校验|重单|对价','履约|交期|逾期|延期|催单|漏发|发货'],
+ '库存与备料': ['账实|实盘|盘点|库存不准|库存总|差异','补货|备料|缺货|采购|缺料|断货','临期|过期|保质期|到期|有效期'],
+ '销售跟进': ['线索|客户资料|客资|意向|询盘','提醒|回访|回电|跟丢|漏跟|忘记联系','复盘|流失|丢单|失单|归因'],
+ '文档与知识': ['查找|难找|检索|制度|规定|权限','变更|差异|新旧|对比|比对|版本','会议|纪要|行动项|待办'],
+ '排班与交接': ['可用时段|时段表|调班申请|排期收集|跨日|可上岗','班次|排班冲突|请假|缺岗|空岗|资格|重叠','交接|签收|交班|未接事项'],
+ '质检与异常': ['检验单|漏检|漏填|批次|单位错|抽检表','分派|分配|指派|分类|责任不明|派错','整改|复检|未签收|闭环|返工|复测'],
+ '对账与核销': ['重复付款|流水|匹配|重复凭证|对不上|货款','差异|退款|手续费|差额|追溯','待办|核销|凭据缺|缺凭证|缺发票'],
+ '其他流程': ['流程|步骤|节点|岗位不清','缺项|预审|材料|漏填|缺件','退回|复盘|返工|异常原因']
+}
+METRICS = {
+ '客服咨询': ['答复引用正确数','工单分流正确数','可追溯主题数'],
+ '订单处理': ['订单必填字段正确数','错单成功拦截数','逾期正确检出数'],
+ '库存与备料': ['账实差异复算一致数','补货缺口复算一致数','过期批次正确标记数'],
+ '销售跟进': ['线索事实核准数','提醒对象与日期正确数','失单原因有依据数'],
+ '文档与知识': ['引用在效条款正确数','变更位置识别正确数','行动项与纪要一致数'],
+ '排班与交接': ['时段归集无误数','冲突正确提示数','漏签交接检出数'],
+ '质检与异常': ['缺项正确标记数','异常派给正确岗位数','未复检正确挂起数'],
+ '对账与核销': ['匹配关系复核一致数','差异原因可追溯数','凭据缺口检出数'],
+ '其他流程': ['节点复原正确数','缺件正确检出数','异常归因有依据数']
+}
+
+def evidence(value,answers):
+    if value is None:return None
+    if len(answers)!=7 or not isinstance(value,dict) or set(value)!={'topic','total','hits'} or value['topic']!=answers[2]:
+        raise ValueError('样单摘要与当前环节不符，请重新核对。')
+    n,hits=value['total'],value['hits']
+    if (type(n) is not int or not 1<=n<=500 or not isinstance(hits,list) or len(hits)!=3
+        or any(type(v) is not int or v<0 for v in hits) or not 1<=sum(hits)<=n):
+        raise ValueError('样单计数无效，请确认摘要。')
+    return dict(topic=answers[2],total=n,hits=hits)
+
+def affirmative(issue):
+    parts=re.split(r'[，。！？；,;!?]|而是|只需要|只需|重点是|但是|只想|先解决|主要想',issue)
+    return '，'.join(x for x in parts if not re.search(
+        r'没问题|没有问题|不需要|无需|已解决|已处理|没难度|不用|不想|不考虑|不涉及|很顺利|不做|不是|排除|已完成|不必|暂不',x))
 
 def init(db):
     db.execute("""CREATE TABLE IF NOT EXISTS p31_reports(
@@ -121,7 +166,7 @@ def safe(value, length, required=True):
     if len(s)>length or (required and not s) or any(unicodedata.category(ch) in ('Cc','Cf','Cs') for ch in s):
         raise ValueError("内容为空、过长或含不支持的字符。")
     test=re.sub(r"[\s\W_]+","",s)
-    if RISK.search(test) or '%' in s:
+    if RISK.search(test) or re.search(r'[%¥￥$€£]',s):
         raise ValueError("请只写业务困难，不填写预期收益或业绩承诺。")
     if re.search(r"@|[<>]|https?://|www\.|身份证号|护照号",s,re.I) or re.search(r"\d{7}",test):
         raise ValueError("请去掉个人资料、联系方式、链接或标签。")
@@ -136,7 +181,7 @@ def validate(payload):
         raise ValueError("日费率应为 1 到 100,000 元的整数，最低费率不得高于最高费率。")
     return {"answers":a,"rates":rates,"issue":safe(payload.get("issue",""),100,False) if len(a)>=3 else ""}
 
-def estimate(a,rates,issue):
+def estimate(a,rates,issue,proof=None):
     name,sector,goal,src,volume,conn,budget=a
     ds,prep=SOURCE[src]
     api=3 if conn=="系统接口" else 0
@@ -152,28 +197,69 @@ def estimate(a,rates,issue):
         if sector=='生活服务':
             outputs[2]='预约时间已过但服务状态为空，交给经办人核实。'
     plans=[]
+    cap={CHOICES[6][0]:10000,CHOICES[6][1]:30000}.get(budget)
+    wording=affirmative(issue)
+    counts=proof['hits'] if proof else [0,0,0]
     for (title,how,owner,check,base),output in zip(BRANCHES[goal],outputs):
         lo=base+ds+api+load
         hi=lo+2
-        plans.append(dict(title=title,how=how,owner=owner,check=check,base=base,lo=lo,hi=hi,min=lo*rates[0],max=hi*rates[1],output=output))
+        slot=len(plans)
+        signals=SIGNALS[goal][slot].split('|')
+        tags=[tag for tag in signals if tag in wording]
+        low,high=lo*rates[0],hi*rates[1]
+        band=(2 if high<=cap else 1 if low<=cap else 0) if cap else -1
+        plans.append(dict(title=title,how=how,owner=owner,check=check,base=base,lo=lo,hi=hi,min=low,max=high,output=output,
+                          slot=slot,tags=tags,signals=signals,hits=counts[slot],metric=METRICS[goal][slot],
+                          budgetBand=band,budgetLabel={-1:'上限待核',0:'超出预算',1:'可能超出',2:'预算内'}[band]))
+    # Keep an explicitly identified problem ahead of unrelated cheaper work.
+    # Among relevant pilots prefer affordability, evidence, then the stated need.
+    plans.sort(key=lambda p:(bool(p['tags'] or p['hits']),p['budgetBand'],p['hits'],len(p['tags'])),reverse=True)
     first=plans[0]
-    cap={CHOICES[6][0]:10000,CHOICES[6][1]:30000}.get(budget)
     fit="先按首项费用上限核定可用预算。"
     if cap:
         fit=("首项估算已超出预算上限。建议先缩小数据范围，暂缓立项并重新核价。" if first["min"]>cap else
              "首项可能超出预算。签约前请锁定范围和价格上限。" if first["max"]>cap else
              "首项估算在预算上限内，仍需确认实际可用金额。")
     problem,reason,inputs,*questions=PAIN[goal]
+    clues=[]
+    if first['tags']:clues.append('访谈提到「'+'、'.join(first['tags'][:3])+'」')
+    if first['hits']:clues.append(f"已确认的 {proof['total']} 条样单中，{first['hits']} 条指向此项")
+    if clues:
+        reason='，'.join(clues)+'。由'+first['owner']+'先核对「'+first['title']+'」的输出。'
+    elif first['slot']!=0:
+        reason='尚无明确的优先痛点。先选预算压力较低的试点，启动前请确认现有资料可用。'
+    if first['budgetBand'] in (0,1):
+        cheaper=next((p for p in plans[1:] if p['budgetBand']==2),None)
+        if cheaper:fit+='可另评估预算内的「'+cheaper['title']+'」，请先确认它符合实际需求。'
     scope=INDUSTRY[sector]
     checklist=[scope+"，准备"+inputs+"。",prep+"。",("确认只读权限、字段映射和接口限流。" if api else "试导入脱敏表格，核对异常记录。"),first["owner"]+"负责验收。"+first["check"]]
     if src=="尚未留存":
         checklist[0],checklist[1]=checklist[1],checklist[0]
-    return dict(plans=plans,fit=fit,scope=scope,reason=reason,problem=problem,inputs=inputs,questions=questions,
+    return dict(plans=plans,fit=fit,scope=scope,reason=reason,problem=problem,inputs=inputs,questions=questions,cap=cap,
                 checklist=checklist,ds=ds,api=api,load=load)
 
 def detail(doc):
     if len(doc["answers"])==7:
-        return {**doc,"estimate":estimate(doc['answers'],doc['rates'],doc['issue'])}
+        return {**doc,"estimate":estimate(doc['answers'],doc['rates'],doc['issue'],doc.get('proof'))}
+    return doc
+
+def order(doc):
+    if len(doc['answers'])!=7:return []
+    return [p['slot'] for p in detail(doc)['estimate']['plans']]
+
+def safe_report(raw):
+    """Hide obsolete claims on read without overwriting the original archive."""
+    doc={**raw,'answers':list(raw['answers'])}
+    try:safe(doc['answers'][0],30)
+    except ValueError:doc['answers'][0]='匿名企业'; doc['redacted']=True
+    try:safe(doc.get('issue',''),100,False)
+    except ValueError:doc['issue']='';doc['redacted']=True
+    if doc.get('ai'):
+        try:doc['ai']=check_advice(json.dumps(doc['ai'],ensure_ascii=False))
+        except (ValueError,TypeError,AttributeError):doc['ai']=None;doc['redacted']=True
+    if doc.get('redacted') or doc.get('order',[0,1,2])!=order(doc):
+        doc['ai']=None
+        doc['checked']=[]
     return doc
 
 def read(ctx,p,strict=True):
@@ -185,13 +271,14 @@ def read(ctx,p,strict=True):
         raise PermissionError("找不到报告，或您没有访问权限。")
     if strict and (type(p.get("revision")) is not int or p["revision"]!=row["revision"]):
         raise ValueError("报告已在其他窗口更新。请从报告库重新打开，避免覆盖变更。")
-    return {**json.loads(row['body']),"revision":row["revision"],"updated":row["updated"],"id":rid}
+    return {**safe_report(json.loads(row['body'])),"revision":row["revision"],"updated":row["updated"],"id":rid}
 
 def put(ctx,body,old):
     rid=old["id"] if old else secrets.token_hex(16)
     rev=old["revision"]+1 if old else 1
     now=time.time_ns()//1_000_000
-    raw=json.dumps({k:body[k] for k in ("answers","rates","issue","ai","checked")},ensure_ascii=False,separators=(',',':'))
+    body={**body,'order':order(body)}
+    raw=json.dumps({k:body.get(k) for k in ("answers","rates","issue","ai","checked","proof","order")},ensure_ascii=False,separators=(',',':'))
     if old:
         updated=ctx.db.execute("UPDATE p31_reports SET body=?, updated=?, revision=? WHERE id=? AND owner=? AND revision=?",
                                (raw,now,rev,rid,ctx.uid,rev-1))
@@ -215,7 +302,7 @@ def advice(ctx,doc):
         raise ValueError("请先完成七个问题。")
     payload={"行业":a[1],"主要环节":a[2],"资料":a[3],"接入":a[5],
              "日常工作量":['低量','中等','大批量'][CHOICES[4].index(a[4])],
-             "候选方案":[dict(名称=row[0],岗位=row[2]) for row in BRANCHES[a[2]]]}
+             "候选方案":[dict(名称=p['title'],岗位=p['owner']) for p in detail(doc)['estimate']['plans']]}
     query=json.dumps(payload,ensure_ascii=False)
     start=time.monotonic()
     prompt=AI_PROMPT
@@ -261,7 +348,7 @@ def action(ctx,op,data):
     if op=="list":
         result=[]
         for row in ctx.db.execute("SELECT * FROM p31_reports WHERE owner=? ORDER BY updated DESC,id DESC",(ctx.uid,)):
-            raw=json.loads(row['body'])
+            raw=safe_report(json.loads(row['body']))
             result.append(dict(id=row["id"],revision=row["revision"],updated=row["updated"],answers=raw["answers"][:3],
                                answered=len(raw['answers']),ai=bool(raw.get('ai')),progress=len(raw["checked"])))
         return {"items":result}
@@ -275,7 +362,15 @@ def action(ctx,op,data):
     if op=="save":
         old=read(ctx,data) if "id" in data else None
         body=validate(data)
+        if 'proof' in data and (data['proof'] is not None or (old and old.get('proof'))):
+            clean_proof=evidence(data['proof'],body['answers'])
+            if (not old or clean_proof!=old.get('proof')) and data.get('confirmProof') is not True:
+                raise ValueError('请先核对并确认样单摘要。')
+            body['proof']=clean_proof
+        elif old and old['answers'][:3]==body['answers'][:3]:
+            body['proof']=old.get('proof')
         related=old and body["answers"][:6]==old["answers"][:6] and old['issue']==body['issue']
+        related=related and order(old)==order(body) and old.get('proof')==body.get('proof')
         body['checked']=old['checked'] if related else []
         body['ai']=old['ai'] if related else None
         return put(ctx,body,old)
@@ -334,7 +429,7 @@ def chat_context(doc):
     a=doc['answers']
     fields=dict(zip(('行业','业务环节','资料形式','日工作量','接入方式'),a[1:6]))
     if len(a)==7:
-        e=estimate(a,doc['rates'],doc['issue'])
+        e=estimate(a,doc['rates'],doc['issue'],doc.get('proof'))
         fields.update({"试点范围":e['scope'],"资料清单":e['inputs'],"预算核对意见":e['fit'],
                        "三个方案":[dict(名称=p['title'],岗位=p['owner'],工作=p['how'],验收=p['check']) for p in e['plans']],
                        "待做事项":[t for i,t in enumerate(e['checklist']) if i not in doc['checked']]})
@@ -350,6 +445,8 @@ def chat(ctx,p,clear=False):
         db.execute("DELETE FROM p31_chats WHERE thread=? AND owner=?",(thread,ctx.uid))
         return {'ok':True}
     q=chat_text(p.get('question'),400)
+    if RISK.search(re.sub(r'[\s\W_]+','',q)) and re.search(r'[\d一二三四五六七八九十百千万亿两零〇]',q):
+        raise ValueError('请移除收益数字，再询问流程或验收方法。')
     history=[]
     turn=0
     stored=None
@@ -362,6 +459,14 @@ def chat(ctx,p,clear=False):
         if 'turn' in p and (type(p['turn']) is not int or p['turn']!=turn):
             raise ValueError("对话已更新，请清空后重试。")
         history=json.loads(stored['messages'])
+        clean=[]
+        for pair in history:
+            try:
+                if RISK.search(re.sub(r'[\s\W_]+','',pair['问'])):continue
+                chat_answer(pair['答'])
+                clean.append(pair)
+            except (ValueError,TypeError,KeyError):continue
+        history=clean
     scope=stored['scope'] if stored else ''
     if 'id' in p and 'sample' in p:raise ValueError('请选择一个对话对象。')
     if 'sample' in p:

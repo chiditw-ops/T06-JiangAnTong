@@ -39,6 +39,7 @@
 <div class="row tools"><button type="button" id="manage"><svg class="ic"><use href="#ic-photo"/></svg>商品与配图</button>
 <button type="button" id="review" class="soft"><svg class="ic"><use href="#ic-ai"/></svg>AI 开店检查</button></div>
 <div id="notice" role="status"></div>
+<details id="sourceNote" hidden><summary>核对录入原话</summary><p id="originalSpeech"></p><div id="liveProof" class="proofRows"></div></details>
 <p class="legal">发布即公开店名、标价、图片和营业信息。请核实商品事实与图片授权，勿填写个人资料。</p>
 <div class="actions"><button type="button" id="draft">保存草稿</button><button class="violet action" id="publish"><span>发布店铺</span><svg class="ic"><use href="#ic-arrow"/></svg></button></div>
 </form>
@@ -68,7 +69,13 @@
 <dialog id="pasteDlg"><div class="row"><h2>整段录入</h2><button class="close" aria-label="关闭">×</button></div><p class="desc">依次说出店名、商品与标价、地点与时间。用句号或换行分成三句即可直接拆分，不规则的表达可交给 AI 整理。</p>
 <form id="split"><textarea id="raw" aria-label="店铺介绍" rows="6" required maxlength="520" placeholder="我的店叫江滩茶摊。冷泡茶十二元，桂花乌龙十六块。黎黄陂路北口，周六十点到十八点。"></textarea><div class="row"><button type="button" id="voice">语音输入</button><small id="voiceState"></small></div>
 <p class="legal">选择 AI 录入会将以上公开文字交由模型处理。请核实解析结果，确认后再发布。</p><p class="error" id="invalid" role="status"></p>
-<div class="actions"><button type="submit">拆分并预览</button><button type="button" class="violet" id="extract">AI 整理并预览</button></div></form></dialog>
+<div class="actions"><button type="submit">拆分并预览</button><button type="button" class="violet" id="extract">AI 整理并预览</button></div></form>
+<section id="proof" aria-labelledby="proofTitle" hidden>
+<h3 id="proofTitle" tabindex="-1">原话与 AI 结果</h3>
+<p id="proofHint" role="status"></p>
+<div id="proofRows" class="proofRows"></div>
+<div class="actions"><button type="button" id="backRaw">修改原话</button><button type="button" class="violet" id="applyAI">核对无误，填入</button></div>
+</section></dialog>
 <dialog id="helper"><div class="row"><h2>AI 开店检查</h2><button class="close" aria-label="关闭">×</button></div><p class="desc">AI 将核对营业信息和商品规格，提供待确认问题。不会直接改价或发布店铺。</p><p id="checked"></p><small>仅向模型发送店名、品名、出摊地点及时间，不发送图片。</small><div role="status" id="feedback"></div><button id="request" class="violet">发送并检查</button></dialog>
 <dialog id="product"><div class="row"><h2 id="detailName">商品详情</h2><button class="close" aria-label="关闭">×</button></div><img id="picture" alt=""><div class="row"><strong id="detailPrice"></strong><small id="artNote"></small></div><p class="desc" id="place"></p><button class="violet" id="toAsk">询问这件商品</button></dialog>
 <dialog id="stock"><div class="row"><h2>管理商品</h2><button class="close" aria-label="关闭">×</button></div><p class="desc">单击图片替换为实拍，或切换配图类别。图片会压缩并移除元数据，保存店铺后生效。</p>

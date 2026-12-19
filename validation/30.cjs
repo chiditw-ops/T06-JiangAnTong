@@ -26,6 +26,39 @@ try{
   assert(ok)
  }
  console.log('5 samples, 15 unit prices')
+ const riskWords=['全网最便宜的拿铁','喝完保证瘦十斤的咖啡','销量第一的美式','喝一杯就能告别失眠的咖啡','全宇宙仅此一家的咖啡','一杯永葆青春的咖啡','全球销量冠军拿铁','全城无人能比的咖啡']
+ for(const claim of riskWords){
+  await p.fill('#goods',claim+'15元');await p.click('#publish')
+  assert.match(await p.innerText('#notice'),/夸大/)
+ }
+ assert.equal(await p.evaluate(async()=> (await T06.api('list')).stores.length),0)
+ await p.fill('#goods','低因拿铁15元')
+ // Mock only the model response. Real price calculations still go through the running backend.
+ const capture='我的店叫弦月咖啡。冰美式十五元，桂花拿铁二十二块五。江滩北门，周六上午九点到下午五点。'
+ const place='江滩北门，周六上午九点到下午五点'
+ const receipt={shop:{name:'弦月咖啡',where:place,products:[{name:'冰美式',cents:1500},{name:'桂花拿铁',cents:2250}]},
+  checks:[['店名','弦月咖啡','弦月咖啡'],['商品 1','冰美式十五元','冰美式 · 15 元'],['商品 2','桂花拿铁二十二块五','桂花拿铁 · 22.5 元'],['地点与时间',place,place]].map(([field,source,candidate])=>({field,source,candidate,ok:true}))}
+ let result
+ await p.route('**/extract',r=>r.fulfill({json:result}))
+ await p.setViewportSize({width:320,height:760});await p.locator('#hub #theme').click()
+ await p.click('#paste');await p.fill('#raw',capture)
+ result={shop:null,checks:[{field:'商品 1',source:'冰美式十五元',candidate:'冰美式 · 150 元',ok:false}]}
+ await p.click('#extract');await p.waitForSelector('#proofHint.error')
+ assert(await p.locator('#applyAI').isDisabled())
+ assert.match(await p.innerText('#proofRows'),/150 元/)
+ assert(await p.locator('#pasteDlg').evaluate(e=>e.scrollWidth<=e.clientWidth+1))
+ result=receipt
+ await p.click('#extract');await p.waitForSelector('#proofHint:not(.error)')
+ assert(await p.locator('#applyAI').isEnabled())
+ await p.fill('#raw',capture+' ');assert(!(await p.isVisible('#proof')))
+ await p.click('#extract');await p.waitForSelector('#proofHint:not(.error)');await p.click('#applyAI')
+ assert.equal(await p.inputValue('#name'),'弦月咖啡')
+ assert.equal(await p.evaluate(async()=> (await T06.api('list')).stores.length),0)
+ await p.locator('#sourceNote summary').click();await p.fill('#goods','冰美式15元，桂花拿铁23元')
+ assert.match(await p.innerText('#liveProof'),/已修改/)
+ await check(p);await p.unroute('**/extract')
+ await p.setViewportSize({width:1366,height:900});await p.locator('#hub #theme').click()
+ console.log('8 claims blocked, mocked AI evidence, explicit owner confirmation, source edit diff, narrow dark mode')
  await p.click('#paste');await p.fill('#raw','我的店叫小榆茶铺。茉莉绿茶12元，蜜桃乌龙16元，桂花米酿19.5元。江滩北门，周六下午三点到八点。')
  await p.click('#split [type=submit]');assert.equal(await p.locator('#title').textContent(),'小榆茶铺')
  await p.fill('#goods','喝完保证瘦十斤的茉莉绿茶12元');await p.click('#publish')
@@ -68,6 +101,7 @@ try{
   assert(blocked)
  }
  const cases=[
+  ['32块钱够不够喝2杯蜜桃乌龙？','刚好够'],
   ['帮忙算下，两杯蜜桃乌龙加一杯桂花米酿一共多少钱？','51.5 元'],
   ['桂花米酿和茉莉绿茶，各要两杯，得多少钱？','63 元'],
   ['我有二十块，够买两杯茉莉绿茶吗？','差 4 元'],

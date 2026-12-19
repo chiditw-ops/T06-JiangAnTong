@@ -18,7 +18,11 @@ if(!pw||!/^http:\/\/127\.0\.0\.1:\d+$/.test(base))throw Error('Run with 34-ui.py
   await ctx.locator('[data-act="'+act+'"]:visible').first().click()
  }
  const shot=async suffix=>out&&p.screenshot({path:path.join(out,'34-'+suffix+'.jpg'),quality:87})
- const fit=async()=>assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&(!document.querySelector('dialog').open||document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth+1)))
+ const fit=async()=>{
+  // ResizeObserver and the mic controls need a layout frame after a simulated resize.
+  await p.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(()=>done()))))
+  assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1&&(!document.querySelector('dialog').open||document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth+1)))
+ }
  p=await open()
  await shot('guest')
  await p.goto(base+'/34/?manage=1');await p.waitForSelector('#view h1')
@@ -92,7 +96,7 @@ if(!pw||!/^http:\/\/127\.0\.0\.1:\d+$/.test(base))throw Error('Run with 34-ui.py
   await p.evaluate(d=>T06.setTheme(d?'dark':'light'),b)
   for(const width of [320,360,390,768,1366]){
    await p.setViewportSize({width,height:860})
-   for(let i of (p===admin?[4,1,3]:[0,1,2,3])){await a('nav'+i);await p.waitForFunction(i=>tab===i,i);await fit();if([0,4].includes(i)&&[320,390].includes(width))await shot(i+'-'+width+'-'+b)}
+   for(let i of (p===admin?[4,1,5,3]:[0,1,5,2,3])){await a('nav'+i);await p.waitForFunction(i=>tab===i,i);await fit();if([0,1,4].includes(i)&&[320,390].includes(width))await shot(i+'-'+width+'-'+b)}
    await a('nav1');await a('edit');await fit();await a('close')
    await a('voice');await fit();await a('checkDevice');await fit();await a('close')
   }
@@ -160,8 +164,90 @@ if(!pw||!/^http:\/\/127\.0\.0\.1:\d+$/.test(base))throw Error('Run with 34-ui.py
  assert(await p.evaluate(id=>state.logs.some(r=>r.id===id&&!!r.approved),rec.id))
  await fit()
  console.log('PASS voice employee creation, exact hourly rate, duplicate rejection, name and code lookup, rename persistence, cancel/delete, retention of approved hours after removal')
+ // Invite two independent, freshly registered employees and train them through
+ // the same UI as a real shift. Derive the names from the persisted roster.
+ p=admin
+ await p.goto(manager+'#rota');await p.waitForFunction(()=>tab===1&&state.admin)
+ const pair=await p.evaluate(()=>{
+  const k=state.slot,src=state.plan[k],start=k>>2<<2
+  const candidate=state.people.find(x=>!x.linked&&x.avail[k]&&!state.plan.slice(start,start+4).includes(x.id))
+  return {k,src,to:candidate?.id}
+ })
+ assert(pair.k===0&&pair.to&&pair.src)
+ await a('offer'+pair.k);await p.waitForSelector('#noCandidate');await fit();await a('close')
+ const onboard=async(id,width)=>{
+  p=admin;await p.goto(manager);await p.waitForSelector('#person');await p.selectOption('#person',String(id))
+  await a('invite'+id);await a('ok_invite'+id);await p.waitForSelector('#token')
+  const secret=await p.inputValue('#token');await a('close')
+  p=await open(width)
+  await p.evaluate(async d=>T06.request('auth','register',d),{user:'barista.'+id,password:pw})
+  await p.reload();await a('join');await p.fill('#invite',secret);await a('claim')
+  await p.waitForFunction(id=>state.member===id,id)
+  assert(!await p.evaluate(()=>state.candidates))
+  await a('nav2')
+  for(const [stage,ans] of [1,0,1].entries()){
+   await p.locator('input[name=answer]').nth(ans).check()
+   await a('answer');await p.waitForFunction(stage=>state.stage===stage,stage+1)
+  }
+  return p
+ }
+ const source=await onboard(pair.src,390),target=await onboard(pair.to,320)
+ const rota=base+'/34/#rota',swapsPath=base+'/34/#swaps'
+ p=admin;await resize(1366);await p.goto(manager+'#rota');await p.waitForSelector('.rotaCell.ready')
+ const before=await p.evaluate(()=>state.plan)
+ assert(await p.evaluate(({k,to})=>state.candidates[k].includes(to)&&state.slotStatus[k]==='ready',pair))
+ await shot('manager-week')
+ const offer=async()=>{
+  p=admin;await p.goto(manager+'#rota');await a('offer'+pair.k);await p.selectOption('#swapTarget',String(pair.to))
+  await fit();await a('proposeSwap');await a('sendSwap'+pair.k+'_'+pair.to)
+  await p.waitForFunction(()=>tab===5&&state.swaps[0]?.status==='pending')
+  assert.deepEqual(await p.evaluate(()=>state.plan),before)
+  return p.evaluate(()=>state.swaps[0].id)
+ }
+ const invite1=await offer()
+ await a('swapWithdraw'+invite1);await a('confirm_swapWithdraw'+invite1)
+ await p.waitForSelector('[data-status=withdrawn]');assert.deepEqual(await p.evaluate(()=>state.plan),before)
+ const invite2=await offer()
+ p=target;await p.goto(swapsPath);await p.waitForSelector('[data-status=pending]');await fit()
+ await a('swapDecline'+invite2);await a('confirm_swapDecline'+invite2)
+ await p.waitForSelector('[data-status=declined]');assert.deepEqual(await p.evaluate(()=>state.plan),before)
+ const invite3=await offer()
+ p=source;await p.goto(swapsPath);await p.waitForSelector('[data-status=pending]')
+ assert.equal(await p.locator('[data-act^=swapAccept]').count(),0)
+ assert.equal(await p.evaluate(async id=>{try{await T06.api('swapAccept',{id,version:state.version});return 200}catch(e){return e.status}},invite3),403)
+ p=target;await p.goto(base+'/34/');await p.waitForSelector('.swapNote')
+ await a('voice');await speak('command','查看替班');await p.press('#command','Enter');await p.waitForFunction(()=>tab===5)
+ await fit();await shot('cover-mobile')
+ await a('voice');await speak('command','接受替班');await p.press('#command','Enter')
+ assert.deepEqual(await p.evaluate(()=>state.plan),before)
+ await a('confirm_swapAccept'+invite3);await p.waitForSelector('[data-status=accepted]')
+ const after=before.slice();after[pair.k]=pair.to
+ assert.deepEqual(await p.evaluate(()=>state.plan),after)
+ assert.deepEqual(await p.evaluate(()=>state.template),before)
+ assert.match(await p.innerText('[data-status=accepted]'),/2026年12月14日/)
+ assert.match(await p.innerText('#planChange'),/其余 27 班未变/)
+ for(const other of [admin,source,target]){
+  p=other;await p.goto(other===admin?manager+'#swaps':swapsPath)
+  await p.waitForSelector('[data-status=accepted]');assert.deepEqual(await p.evaluate(()=>state.plan),after);await fit()
+ }
+ p=target;await a('nav0')
+ assert.match(await p.innerText('#view'),/单次替班/)
+ assert.match(await p.evaluate(()=>describe()),/仅2026年12月14日替班/)
+ await a('start');await a('regular');await p.waitForSelector('[data-act=pause]');await a('pause')
+ await p.waitForSelector('[data-act=resume]');await a('nav1');await p.waitForSelector('.rotaCell.active')
+ await a('edit');assert(await p.isDisabled('[data-act=toggle0]'));await a('close')
+ p=admin;await p.goto(manager+'#rota');await p.waitForSelector('.rotaCell.active')
+ await a('offer0');assert.match(await p.innerText('#swapChoice'),/开工/);await a('close')
+ p=target;await a('nav0');await a('end');await a('settle');await p.waitForSelector('[data-act=csv]')
+ await p.goto(rota);await p.waitForSelector('.rotaCell.ready')
+ const extra=await p.evaluate(()=>mine().avail.findIndex((available,i)=>!available&&state.plan[i]!==current))
+ assert(extra>=0)
+ await a('edit');await a('toggle'+extra);await a('commit');await closeComplete()
+ assert.deepEqual(await p.evaluate(()=>state.plan),after)
+ assert.match(await p.innerText('#planChange'),/原班表未变/)
+ console.log('PASS 3 sessions, eligibility, withdraw, decline, voice with explicit confirmation, acceptance, scheduled clock lock, preserving 27 other shifts and history')
  assert.deepEqual(errors,[])
- console.log('PASS employee and admin separation, voice callbacks, mic denial, self-test, 70 layouts, 60 dialog widths, no JS errors')
+ console.log('PASS employee and admin separation, voice callbacks, mic denial, self-test, 90 layouts, 60 dialog widths, no JS errors')
  }catch(e){
   if(p)console.error((await p.locator('body').innerText()).slice(0,700))
   throw e

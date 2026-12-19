@@ -51,6 +51,8 @@ function narrate(test=false){
 const commands=[['开始培训','nav2'],['查看班次','nav1'],['查看工时','nav3'],['开始计时','start'],['暂停计时','pause'],['继续计时','resume'],['结束计时','end'],['可用时段','edit'],['自动排班','auto'],['返回工作台','nav0'],['大字模式','big'],['标准字号','normal'],['朗读','read'],['选第一项','pick0'],['选第二项','pick1']]
 const voiceNotice='<p class="small">每次只听一句。本页不保存录音或识别原文，浏览器可能联网处理语音。请勿说出个人信息。</p>'
 const staffCommands=[['员工管理','nav4'],['新增员工','add'],['查看班次','nav1'],['查看工时','nav3'],['可用时段','edit'],['自动排班','auto'],['大字模式','big'],['标准字号','normal'],['朗读','read']]
+commands.push(['查看替班','nav5'],['接受替班','swapAccept'],['拒绝替班','swapDecline'])
+staffCommands.push(['查看替班','nav5'],['发起替班','offer'],['撤回邀请','swapWithdraw'])
 function voice(){
  const offered=state.admin?staffCommands:commands.filter(([,a])=>a!=='auto'&&(!a.startsWith('pick')||tab===2))
  popup('语音操作','<div class="voicePanel"><div class="micGrid">'+btn('listen',svg('mic')+'开始聆听','primary','aria-pressed="false" aria-describedby="voiceHelp"')+btn('checkDevice','设备自检')+'</div><div id="result" role="status" aria-atomic="true">'+(speechEngine()?'例如，说“查看班次”。':'当前浏览器未提供语音识别，请使用系统听写或点选。')+'</div><div id="voiceHelp">'+voiceNotice+'</div></div><form id="voiceForm"><div class="row"><label for="command"><b>输入指令</b></label><button type="button" class="link" data-act="dictate">系统听写</button></div><div class="voicebar"><input autocomplete="off" id="command" maxlength="50" placeholder="例如，查看班次"><button class="primary">执行指令</button></div><p class="small" id="dictationHelp" hidden>用 Windows + H 或手机键盘的麦克风听写。核对文字后按回车。系统听写可能联网，可随时改用键盘。</p></form><h3>可直接点选的指令</h3><div class="instructions">'+offered.map(([label,act])=>btn('say'+act,label,'soft')).join('')+'</div><p class="small">Alt + Shift + V 打开语音操作，Alt + Shift + R 朗读或停止。浏览器快捷键可能与系统设置冲突。</p>')
@@ -78,6 +80,7 @@ function resolveCommand(t){
  const map={'岗位管理':'nav4','添加员工':'add','上岗':'start','下班':'end','排班表':'nav1','培训':'nav2','查看排班':'nav1','工作台':'nav0','工时单':'nav3','暂停':'pause','继续':'resume','恢复计时':'resume','结束':'end','开始上岗':'start','我的工时':'nav3','上岗计时':'start','打开大字模式':'big','关闭大字模式':'normal','恢复标准字号':'normal','我的班次':'nav1','查看我的班次':'nav1','看一下班次':'nav1','看看班表':'nav1','打开培训室':'nav2','开始学习':'nav2','查看工时单':'nav3','查看我的工时':'nav3','回到工作台':'nav0','朗读页面':'read','读一下':'read','放大字体':'big'}
  const pick=words.match(/^(?:选择?|答案是)?第?([一二12])(?:个|项|个选项)$/)
  if(pick)return '一1'.includes(pick[1])?'pick0':'pick1'
+ if(/^(查看|打开|我的)?(替班|替班记录|替班邀请|替班交接|交接记录)$/.test(words))return 'nav5'
  return [...commands,...staffCommands].find(([k])=>k===words)?.[1]||(Object.prototype.hasOwnProperty.call(map,words)?map[words]:null)
 }
 function interpret(t){
@@ -88,7 +91,14 @@ function interpret(t){
 function executeCommand(act){
  if(state.admin&&act==='nav0')act='nav4'
  if(state.admin&&!staffCommands.some(([,a])=>a===act))return voiceStatus('请切换到员工端，再进行个人培训或计时。',true)
- if(['auto','nav4','add'].includes(act)&&!state.admin)return voiceStatus('请在店长后台操作。',true)
+ if(['auto','nav4','add','offer','swapWithdraw'].includes(act)&&!state.admin)return voiceStatus('请在店长后台操作。',true)
+ if(!state.admin&&!mine()&&(act==='nav5'||swapCommands[act]))return voiceStatus('请先绑定员工岗位。',true)
+ if(swapCommands[act]){
+  const choice=needsAnswer()
+  if(!choice.length)return voiceStatus('暂无可处理的替班邀请。')
+  if(choice.length!==1){pop.close();action('nav5');return message('有多条邀请，请核对班次后逐条选择。')}
+  return confirmSwap(act,choice[0].id)
+ }
  if(act.startsWith('pick')){
   const el=tab===2&&$('input[name=answer][value="'+act[4]+'"]')
   if(!el||el.disabled)return voiceStatus('请先进入培训室。',true)

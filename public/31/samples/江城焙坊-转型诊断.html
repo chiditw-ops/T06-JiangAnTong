@@ -128,6 +128,30 @@ dt{font-weight:650;color:var(--sub)}
 #feedback{color:var(--danger)}
 .aiError{color:var(--danger);margin:10px 0}
 .export{padding:28px 0}
+.compare31{margin:26px 0 16px;break-inside:avoid}
+.compare31 h2{font-size:20px}
+.compare31>p,.compare31 #proofPanel p{font-size:14px;margin:8px 0 14px;color:var(--sub)}
+.compareLine{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr) minmax(120px,.42fr);align-items:center;gap:18px;padding:13px 6px;border-top:1px solid var(--edge);font-variant-numeric:tabular-nums}
+.compareLine small{margin-top:3px}
+.compareLine>div:last-child{text-align:right}
+.compareLine .over31{background:var(--warn);color:var(--danger)}
+.bar31{position:relative;background:var(--soft);height:8px;border-radius:8px;margin:6px 2px 0 0;print-color-adjust:exact}
+.bar31 i,.bar31 b,.bar31 em{position:absolute;height:100%;background:var(--violet);top:0;left:0;border-radius:8px}
+.bar31 i{opacity:.3}.bar31 em{top:-3px;height:14px;width:2px;background:var(--fg)}
+.proofTools{padding:13px 15px;border-radius:15px;background:var(--soft)}
+#proofPanel{padding:17px;margin:12px 0;border:1px solid var(--edge);border-radius:17px}
+#proofPanel input[type=file]{width:100%;flex:1 1 240px}
+#proofPanel small{margin-top:10px}
+#proofPanel button.primary{margin-top:14px}
+#proofPreview{margin:14px 0;color:var(--violet)}
+.proofCounts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:8px;color:var(--fg)}
+.proofCounts small{overflow-wrap:anywhere;max-height:7em;overflow:auto}
+@media(max-width:660px){
+.compareLine{grid-template-columns:minmax(0,1fr) auto;gap:8px;font-size:14px}
+.compareLine>div:nth-child(2){grid-area:2/1/3/3}
+.proofCounts{grid-template-columns:repeat(2,minmax(0,1fr))}
+#proofPanel{padding:12px}
+}
 @media(max-width:1030px){
 .columns{grid-template-columns:1fr}.timeline{border:0;padding:0}
 .hero img{aspect-ratio:1.35}.hero{grid-template-columns:1fr 1fr}
@@ -168,28 +192,74 @@ dl{grid-template-columns:58px 1fr;gap:9px}dt{font-size:14px}.repbody{display:gri
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 @media print{#hub,.top,.interactive,footer,dialog,#alert{display:none!important}.shell,main.export{width:auto}.summary,.ai,.checklist,.clarify,.plan,.pricing{break-inside:avoid}.repbody{display:block}.side,.secondary{display:block!important}.summary .metrics{display:flex;gap:22px}body{color:#17152a;background:white;font-size:11pt}html[data-theme]{--pg:#fff;--fg:#19162a;--sub:#635e73;--edge:#ddd;--violet:#5011c0;--lav:#f4f0ff;--soft:#f9f9fc;--blue:#2559b8;--gray:#514e68}}
 
+
+.ask31btn{color:var(--violet);background:linear-gradient(var(--top),var(--lav));border-color:color-mix(in srgb,var(--violet) 26%,var(--edge))}
+.hero>div>small{margin-top:13px}
+#chat31[open]{width:min(560px,95vw);max-width:100%;height:min(690px,92vh);height:min(690px,92dvh);max-height:none;padding:0;margin:auto;display:grid;grid-template-rows:auto minmax(115px,1fr) auto;box-shadow:0 12px 80px #1a0a4338}
+body:has(#chat31[open]){overflow:hidden}
+.chat31-head,#chat31Form{padding:18px 22px}
+.chat31-head{flex-wrap:nowrap;border-bottom:1px solid var(--edge);background:linear-gradient(135deg,var(--lav),var(--pg))}
+.chat31-head small{margin-top:4px}
+#chat31Close{flex-shrink:0}
+#chat31Log{overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:14px;padding:20px;background:var(--soft)}
+#chat31Log>*{flex-shrink:0}
+.guide31,.user31,.ai-answer{padding:13px 16px;border-radius:18px;overflow-wrap:anywhere;white-space:pre-wrap}
+.guide31,.ai-answer{background:var(--pg);border:1px solid var(--edge);border-top-left-radius:4px;align-self:flex-start;max-width:96%}
+.ai-answer:before{content:"知径 AI";display:block;font-size:13px;line-height:1.65;color:var(--violet);font-weight:700;margin-bottom:4px}
+.guide31 .row{margin-top:14px}
+.guide31 button{color:var(--violet);font-weight:500;text-align:left}
+.user31{align-self:flex-end;max-width:87%;color:white;background:#6626cd;border-top-right-radius:4px}
+#chat31Form{border-top:1px solid var(--edge);display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+#chat31Privacy{font-size:12px}
+#chat31Input{width:100%;min-width:0;height:76px;max-height:16dvh;background:var(--soft);border:1px solid var(--edge);border-radius:16px;color:var(--fg);font:inherit;font-size:16px;resize:none;padding:10px 14px;outline-color:var(--violet)}
+#chat31Error{color:var(--danger);font-size:13px}
+#chat31Count{margin-left:auto}
+#chat31Form .row{gap:7px}
+#chat31Send{padding-inline:24px}
+@media(max-width:540px){
+ #chat31[open]{width:100%;height:100dvh;border-radius:0;border:none}
+ #chat31Log,.chat31-head,#chat31Form{padding:13px}
+ #chat31Form{padding-bottom:max(15px,env(safe-area-inset-bottom))}
+ #chat31Count{font-size:12px}
+ #chat31Send{padding-inline:16px}
+ .guide31{max-width:100%}
+ .hero .ask31btn{padding-inline:14px}
+}
+@media(max-height:490px){
+ .chat31-head,#chat31Form{padding:6px 11px}
+ #chat31Log{padding:8px}
+ #chat31Form{gap:5px}
+ #chat31Input{height:46px}
+ #chat31Privacy{max-height:38px;overflow:auto}
+}
+
 </style></head><body><main class="export"><article class="report"><section class="reporttop"><div class="row split">
  <span class="label">知径　 /　企业 AI 转型诊断报告　·　示例报告</span>
  </div><h1>江城焙坊 · 库存与备料</h1>
  <p><b>现状　</b>「每天关店前，原料库存总是和盘点数量对不上。」 餐饮零售，每天 50–200 条，资料以标准表格为主。计划通过表格导入试点，预算1 万以上至 3 万元。</p>
+ 
  </section>
  <section class="summary"><div class="label">优先试点</div><div class="metrics">
  <div><strong>盘点核对智能体</strong><small>验收人 · 仓管</small></div><div><strong>5–7 个工作日</strong><small>首项工期</small></div>
  <div><strong>¥5,000 – ¥10,500</strong><small>首项费用 · 人民币</small></div></div>
- <p><b>为什么先做它　</b>库存差异会传到采购建议，先查清账实差异再做补货预测。首项估算在预算上限内，仍需确认实际可用金额。</p></section>
+ <p><b>为什么先做它　</b>访谈提到「盘点、库存总」。由仓管先核对「盘点核对」的输出。首项估算在预算上限内，仍需确认实际可用金额。</p></section>
+ <section class="compare31" id="compare31"><div class="row split"><h2>试点对照</h2><small>预算上限 ¥30,000 · 竖线标出上限 · 深浅色表示费用下限和上限</small></div><p>优先考虑访谈或样单提及的问题。同等相关时，依次比较预算是否足够、样单匹配数、访谈关键词数，最后按流程顺序排列。</p><div class="compareLine"><div><b>盘点核对</b> · 仓管<small>访谈提及 盘点、库存总</small></div><div><b>¥5,000 – ¥10,500</b><div aria-hidden="true" class="bar31"><i style="width:35%"></i><b style="width:16.666666666666664%"></b><em style="left:100%"></em></div></div><div><span class="badge ok">预算内</span><small>5–7 个工作日</small></div></div><div class="compareLine"><div><b>补货建议</b> · 采购经理<small>未直接提及</small></div><div><b>¥7,000 – ¥13,500</b><div aria-hidden="true" class="bar31"><i style="width:45%"></i><b style="width:23.333333333333332%"></b><em style="left:100%"></em></div></div><div><span class="badge ok">预算内</span><small>7–9 个工作日</small></div></div><div class="compareLine"><div><b>临期巡检</b> · 门店或仓库主管<small>未直接提及</small></div><div><b>¥5,000 – ¥10,500</b><div aria-hidden="true" class="bar31"><i style="width:35%"></i><b style="width:16.666666666666664%"></b><em style="left:100%"></em></div></div><div><span class="badge ok">预算内</span><small>5–7 个工作日</small></div></div><div class="row split proofTools"><div><b>用脱敏样单复核排序</b><small>尚未纳入样单，当前依据访谈和预算排序。</small></div></div><div id="proofPanel" class="interactive" hidden></div></section>
  <div class="repbody"><div class="primaryCol"><div class="row split section"><h2>三个智能体建议</h2><small>各项可独立试点，费用无需相加</small></div>
  <section class="plan"><div class="row split"><h3><span>01</span>盘点核对智能体</h3><div class="result">5–7 个工作日　¥5,000 – ¥10,500</div></div>
  <dl><dt>工作内容</dt><dd>导入盘点表和库存快照，统一单位后列出账实差异。</dd>
  <dt>输出示例</dt><dd>账面 12 袋，实盘 10 袋，差异 −2 袋，标记待复盘。</dd>
- <dt>验收方法</dt><dd><b>仓管</b>　选 20 项物料复算差异，未知单位转人工。</dd></dl>
+ <dt>验收方法</dt><dd><b>仓管</b>　选 20 项物料复算差异，未知单位转人工。</dd>
+ <dt>试点指标</dt><dd>账实差异复算一致数 ÷ 对应人工标注总数。保留错误样单编号，复核后记录实测值。</dd></dl>
  <small>基础 4 ＋ 资料 0 ＋ 接入 0 ＋ 批量核验 1 ＋ 联调 0–2 ＝ 5–7 人日</small></section><section class="plan"><div class="row split"><h3><span>02</span>补货建议智能体</h3><div class="result">7–9 个工作日　¥7,000 – ¥13,500</div></div>
  <dl><dt>工作内容</dt><dd>按实际出库、交期及安全库存计算缺口，列出采购建议与依据。</dd>
  <dt>输出示例</dt><dd>交期内预计用 8 袋，安全库存 4 袋，现有 10 袋，无在途，建议补 2 袋。</dd>
- <dt>验收方法</dt><dd><b>采购经理</b>　抽查 10 个品项，用历史数据回放并核对计算过程。</dd></dl>
+ <dt>验收方法</dt><dd><b>采购经理</b>　抽查 10 个品项，用历史数据回放并核对计算过程。</dd>
+ <dt>试点指标</dt><dd>补货缺口复算一致数 ÷ 对应人工标注总数。保留错误样单编号，复核后记录实测值。</dd></dl>
  <small>基础 6 ＋ 资料 0 ＋ 接入 0 ＋ 批量核验 1 ＋ 联调 0–2 ＝ 7–9 人日</small></section><section class="plan"><div class="row split"><h3><span>03</span>临期巡检智能体</h3><div class="result">5–7 个工作日　¥5,000 – ¥10,500</div></div>
  <dl><dt>工作内容</dt><dd>按批次读取保质期和可用量，列出优先使用清单。</dd>
  <dt>输出示例</dt><dd>批次 A 接近到期，按日期排在批次 B 之前。无日期批次单列核查。</dd>
- <dt>验收方法</dt><dd><b>门店或仓库主管</b>　用临期、过期与无日期批次测试，缺失日期必须提示。</dd></dl>
+ <dt>验收方法</dt><dd><b>门店或仓库主管</b>　用临期、过期与无日期批次测试，缺失日期必须提示。</dd>
+ <dt>试点指标</dt><dd>过期批次正确标记数 ÷ 对应人工标注总数。保留错误样单编号，复核后记录实测值。</dd></dl>
  <small>基础 4 ＋ 资料 0 ＋ 接入 0 ＋ 批量核验 1 ＋ 联调 0–2 ＝ 5–7 人日</small></section><section class="pricing"><h3>怎么估算工期和费用？</h3>
  <p>按一个数据源、一人全职计算。基础工作为流程梳理 1 天、配置开发 2–4 天与验收 1 天。按资料「标准表格」增加 0 天，「表格导入」增加 0 天，「每天 50–200 条」增加 1 天，另留联调 0–2 天。</p>
  <p><b>首项费用</b>　5 天 × ¥1,000 ＝ ¥5,000　至　7 天 × ¥1,500 ＝ ¥10,500</p>

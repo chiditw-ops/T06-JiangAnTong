@@ -30,6 +30,7 @@ const spoken=[
  /(?!)^/
 ]
 function risky(t){
+ if(moneyClaim(t))return true
  const s=t.normalize('NFKC').replace(/[\s\p{Cf}·•_]/gu,'')
  if(/收益|回报|投资回收|营收|创收|利润|毛利|增长|翻倍|百分之|百分百|稳赚|回本|保底|保证|承诺|赚|盈利|增收|降本|提效|节省|[％%]|ROI|profit|revenue|guarantee|回報|保證|賺|利潤|獲利|營收|翻番|回收期|保本/i.test(s))return true
  const amount='[0-9一二三四五六七八九十百千万亿两零〇]+(?:[.点,，][0-9一二三四五六七八九]+)*[千万亿]?'
@@ -97,7 +98,7 @@ async function home(){
  view('home',goLibrary()+newBtn(),
  `<section class="hero"><figure><img src="/img/31.webp" alt="门店经营者正在核对经营报表"><figcaption>AI 生成示意图</figcaption></figure>
  <div><div class="label">企业 AI 诊断　 /　业务访谈</div><h1>哪项工作，<br><span>先交给 AI？</span></h1>
- <p>从手工盘点、对账或反复答疑中选一项。回答 7 个问题，得到 3 套智能体方案，比较工期、费用和验收方法。</p>
+ <p>回答 7 个问题，比较 3 套智能体方案。按业务难点和预算选择试点，还可以导入脱敏样单，在本机复核排序。</p>
  <div class="row">${btn('new','开始诊断 '+arrow,'primary')}${btn('chat',bubble31+' 问 AI 顾问','ask31btn')}</div><small>约 2 分钟完成诊断 · 可下载报告</small></div></section>
  <div class="columns"><section><div class="row split"><h2>从同行的难题看方案</h2><small>3 份示例报告</small></div><div class="examples">${cases}</div></section>
  <aside class="timeline"><div class="row split"><h2>最近的诊断</h2>${btn('library','全部报告 '+arrow)}</div><div id="recent" role="status">正在查询…</div></aside></div>`)
@@ -158,7 +159,7 @@ function matchIssue(e){
 async function reply(n,v){
  if(inFlight)return
  const issue=n===2?byId('issue').value.trim():current.issue
- if(risky(v)||risky(issue)){if(n===2)byId('matching').textContent='请去掉预期收益或承诺。';else showError(new Error('请只填写企业简称，不写业绩目标。'));return}
+ if((n===0&&risky(v))||risky(issue)){if(n===2)byId('matching').textContent='请去掉预期收益或承诺。';else showError(new Error('请只填写企业简称，不写业绩目标。'));return}
  const started=current.answers.length<7
  const a=[...current.answers];a[n]=v
  byId('saving').textContent='正在保存…'
@@ -170,6 +171,114 @@ async function reply(n,v){
 }
 
 
+function moneyClaim(input){
+ const text=String(input).normalize('NFKC').replace(/[\s\p{Cf}\p{P}_]/gu,'')
+ return /[¥￥$€£%]|净增|淨增|增利|净利|淨利|净入|净得|毛利|创利|增益|扭亏|翻两番|翻一番|保本|獲利|挣[到得取钱錢\d一二三四五六七八九十百千万亿两]|掙[到得取钱錢\d一二三四五六七八九十百千萬億兩]|(?:多收|多入|进账|入账|創收|效率|创效|减支|多卖|业绩|省钱|营业额|销售额|收入|产值|成本|费用|效益|销量|到账|现金流|创汇|利率).{0,8}[\d一二三四五六七八九十百千万亿两零〇壹贰叁肆伍陆柒捌玖拾佰仟萬億]+(?:元|块|万|萬|亿|千|百|成|倍|个百分点)|[\d一二三四五六七八九十百千万亿两零〇壹贰叁肆伍陆柒捌玖拾佰仟萬億]+(?:元|块钱|萬元|美金|人民币|美元|个百分点)|earn(?:ing|s)?\d|save\d|savings|returnoninvestment/i.test(text)
+}
+function canExport(){
+ const d=current
+ const text=[d.answers[0],d.issue,...(d.ai?[d.ai.focus,d.ai.risk,d.ai.question,...d.ai.steps]:[])]
+ if(text.some(v=>risky(v||''))){showError(new Error('内容含待核对的经营承诺，请修改访谈并重新分析后导出。'));return false}
+ return ratesReady()
+}
+function compare31(e,proof,interactive){
+ const rows=e.plans.map((p,i)=>{
+  const limit=e.cap||Math.max(...e.plans.map(t=>t.max))
+  const scale=Math.max(limit,...e.plans.map(t=>t.max))
+  return '<div class="compareLine"><div><b>'+esc(p.title)+'</b> · '+esc(p.owner)+'<small>'+
+   (p.tags.length?'访谈提及 '+p.tags.map(esc).join('、'):'未直接提及')+
+   (proof?' · 样单 '+p.hits+' 条':'')+'</small></div><div><b>'+range(p)+'</b>'+
+   '<div aria-hidden="true" class="bar31"><i style="width:'+p.max/scale*100+'%"></i><b style="width:'+p.min/scale*100+'%"></b>'+
+   (e.cap?'<em style="left:'+limit/scale*100+'%"></em>':'')+'</div></div><div><span class="badge '+(p.budgetBand===2?'ok':p.budgetBand===-1?'':'over31')+'">'+esc(p.budgetLabel)+'</span><small>'+days(p)+'</small></div></div>'
+ }).join('')
+ const hits=proof?proof.hits.reduce((a,b)=>a+b,0):0
+ return '<section class="compare31" id="compare31"><div class="row split"><h2>试点对照</h2><small>'+
+  (e.cap?'预算上限 '+money(e.cap)+' · 竖线标出上限':'未设预算上限')+' · 深浅色表示费用下限和上限</small></div>'+
+  '<p>优先考虑访谈或样单提及的问题。同等相关时，依次比较预算是否足够、样单匹配数、访谈关键词数，最后按流程顺序排列。</p>'+
+  rows+'<div class="row split proofTools"><div><b>'+(proof?'已确认 '+proof.total+' 条样单':'用脱敏样单复核排序')+'</b>'+
+  '<small>'+(proof?'单一匹配 '+hits+' 条，未归类 '+(proof.total-hits)+' 条。仅作为问题线索，需人工复核。':'尚未纳入样单，当前依据访谈和预算排序。')+'</small></div>'+
+  (interactive?'<div class="row interactive">'+btn('proof',proof?'更换样单':'导入脱敏样单','mini primary')+(proof?btn('unproof','移除摘要'):'')+'</div>':'')+
+  '</div><div id="proofPanel" class="interactive" hidden></div></section>'
+}
+function template31(){
+ const list=current.estimate.plans.slice().sort((x,y)=>x.slot-y.slot)
+ const rows=list.map((p,i)=>'A0'+(i+1)+','+p.signals[0]+'待核实')
+ const csv='\ufeff编号,异常描述\r\n'+rows.join('\r\n')+'\r\n'
+ const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),link=document.createElement('a')
+ link.download='虚构样单模板-'+current.answers[2]+'.csv'
+ link.href=url;link.click();setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+// One case per physical line. Never upload source bytes, row IDs, names or filenames.
+function readRows31(text,csv,plans){
+ const lines=text.normalize('NFKC').replace(/^\uFEFF/,'').split(/\r\n?|\n/)
+ let header=true,rows=[],bins=[[],[],[]],other=[]
+ for(let index=0;index<lines.length;index++){
+  let item=lines[index].trim()
+  if(!item)continue
+  if(item.length>500||/[\x00-\x08\x0B-\x1F\uFFFD]/.test(item))throw Error('第 '+(index+1)+' 行过长或含无效字符，请导出 UTF-8 纯文本。')
+  if(header&&/^(?:(?:编号|单号|id|序号)[,\t])?(?:异常描述|问题|描述|说明|问题描述|事件|业务描述|异常|备注)$/i.test(item.replace(/["\s]/g,''))){header=false;continue}
+  header=false
+  if(/@|https?:\/\/|[0-9]{7}|身份证|银行卡|手机号|联系方式|联系地址|姓名|护照号|微信号|sk-[a-z0-9-]{8}/i.test(item.replace(/[\s-]/g,''))||risky(item))throw Error('第 '+(index+1)+' 行可能含隐私或经营承诺，请本地脱敏、去除承诺后重试。')
+  if(csv){
+   const found=item.match(/^(?:(?:"[^",]*"|[^",]*),)?(?:"((?:[^"]|"")*)"|([^",]*))$/)
+   if(!found)throw Error('第 '+(index+1)+' 行格式有误。CSV 只保留编号和异常描述，描述中有逗号时请用双引号包住。')
+   item=(found[1]??found[2]).trim()
+  }
+  if(!item)throw Error('第 '+(index+1)+' 行缺少异常描述。')
+  rows.push(index+1)
+  if(rows.length>500)throw Error('每次最多分析 500 条，请分批处理。')
+  const words=item.split(/[，。！？；,;!?]|而是|只需要|只需|重点是|但是|只想|先解决|主要想/).filter(s=>!/(?:没问题|没有问题|正常|不需要|无需|已解决|已处理|没难度|不用|不想|不考虑|不涉及|很顺利|不做|不是|排除|已完成|不必|暂不)/.test(s))
+  const match=plans.filter(p=>p.signals.some(t=>words.some(s=>s.includes(t))))
+  if(match.length===1)bins[match[0].slot].push(index+1)
+  else other.push(index+1)
+ }
+ if(!rows.length)throw Error('没有找到样单。每行写一条异常描述。')
+ return {total:rows.length,bins,other}
+}
+function openProof31(remove=false){
+ if(!ratesReady()||inFlight||analyzing===current.id)return
+ const box=byId('proofPanel'),doc=current,plans=doc.estimate.plans
+ box.hidden=false
+ box.innerHTML='<div class="row split"><h3>'+(remove?'移除已确认的样单摘要？':'在本机分析样单')+'</h3>'+btn('closeproof','取消')+'</div>'+
+  (remove?'<p>将恢复为只按访谈和预算排序。</p>':
+  '<p>只选择已获授权、已脱敏的 UTF-8 文件。TXT 每行一条异常，CSV 使用「编号,异常描述」。最多 500 条，文件不超过 256 KB。原文和文件名均留在本机。</p>'+
+  '<div class="row">'+btn('template','下载虚构样单模板')+'<input id="proofFile" type="file" accept=".csv,.txt" aria-label="选择脱敏样单"></div>'+
+  '<small>仅统计匹配一项方案的记录。多项匹配或未命中都不归类。请对照本机行号核实后再确认。</small>')+
+  '<div id="proofPreview" role="status"></div><small>仅在确认后保存业务类别和计数。替换摘要会重排方案、清空原 AI 建议和启动进度。'+(doc.sample?'此示例将存为个人副本。':'')+'</small>'+
+  '<button id="confirmProof" type="button" class="primary mini" '+(remove?'':'disabled')+'>'+(remove?'确认移除':'确认摘要并重排')+'</button>'
+ const confirm=byId('confirmProof'),preview=byId('proofPreview'),file=byId('proofFile')
+ box.scrollIntoView({block:'nearest'})
+ let proof=null,nonce=0
+ if(file){
+  file.focus({preventScroll:true})
+  file.onchange=async()=>{
+   proof=null;confirm.disabled=true;preview.replaceChildren()
+   const input=file.files[0],token=++nonce
+   if(!input)return
+   try{
+    if(input.size>262144||!/\.(csv|txt)$/i.test(input.name))throw Error('请选择 256 KB 以内的 CSV 或 TXT 文件。')
+    const text=await input.text()
+    if(token!==nonce||!file.isConnected||doc!==current)return
+    const result=readRows31(text,/\.csv$/i.test(input.name),plans)
+    const line=(title,ids)=>'<div><b>'+esc(title)+' '+ids.length+' 条</b><small>'+(ids.length?'行号 '+ids.join('、'):'无匹配')+'</small></div>'
+    preview.innerHTML='<b>本机预览 · 共 '+result.total+' 条，尚未保存</b><div class="proofCounts">'+plans.map(p=>line(p.title,result.bins[p.slot])).join('')+line('未归类',result.other)+'</div>'
+    if(result.total===result.other.length){preview.insertAdjacentHTML('beforeend','请检查业务环节或补充异常描述后重新导入。');return}
+    proof={topic:doc.answers[2],total:result.total,hits:result.bins.map(x=>x.length)}
+    confirm.disabled=false
+   }catch(e){preview.textContent=e.message||'读取失败，请重新选择文件。'}
+  }
+ }
+ confirm.onclick=async()=>{
+  if(inFlight||!ratesReady()||(!remove&&!proof))return
+  if(current!==doc){openProof31(remove);return}
+  confirm.disabled=true;if(file)file.disabled=true
+  const next=await request('save',{...keyOf(doc),answers:doc.answers,rates:doc.rates,issue:doc.issue,proof,confirmProof:true})
+  if(!next){confirm.disabled=false;if(file)file.disabled=false;return}
+  current=next;aiError=''
+  showReport()
+  document.querySelector('.summary').scrollIntoView({block:'start'})
+ }
+}
 function report(interactive){
  const {answers:a,rates,estimate:e,issue,ai,checked,sample}=current
  const [name,sector,goal,src,volume,conn,budget]=a
@@ -182,7 +291,8 @@ function report(interactive){
  const plans=e.plans.map((x,i)=>`<section class="plan"><div class="row split"><h3><span>0${i+1}</span>${x.title}智能体</h3><div class="result">${days(x)}　${range(x)}</div></div>
  <dl><dt>工作内容</dt><dd>${x.how}</dd>
  <dt>输出示例</dt><dd>${x.output}</dd>${ai?`<dt class="stepAI">AI 建议</dt><dd class="stepAI">${esc(ai.steps[i])}</dd>`:''}
- <dt>验收方法</dt><dd><b>${x.owner}</b>　${x.check}</dd></dl>
+ <dt>验收方法</dt><dd><b>${x.owner}</b>　${x.check}</dd>
+ <dt>试点指标</dt><dd>${esc(x.metric)} ÷ 对应人工标注总数。保留错误样单编号，复核后记录实测值。</dd></dl>
  <small>基础 ${x.base} ＋ 资料 ${e.ds} ＋ 接入 ${e.api} ＋ 批量核验 ${e.load} ＋ 联调 0–2 ＝ ${x.lo}–${x.hi} 人日</small></section>`).join('')
  const suggestion=ai?`<div id="additional"><b>先从这里开始</b><p>${esc(ai.focus)}</p><b>需防范的情况</b><p>${esc(ai.risk)}</p><b>追问负责岗位</b><p>${esc(ai.question)}</p><small>每个方案附有具体建议。AI 生成内容，请结合实情复核。</small></div>`:interactive?'<p>生成三项工作细节、风险处理办法和一个关键追问。</p>':''
  const process=interactive?`<div class="interactive"><small>生成试点建议时仅发送行业、业务类别、资料形式、分档工作量和接入方式。不会发送企业名、原话或金额。</small>
@@ -194,11 +304,13 @@ function report(interactive){
  <span class="label">知径　 /　企业 AI 转型诊断报告　·　${source}</span>
  ${interactive?btn('modify','修改回答','mini interactive'):''}</div><h1>${esc(name)} · ${goal}</h1>
  <p><b>现状　</b>${issue?'「'+esc(issue)+'」 ':''}${sector}，${volume}，资料${src==='尚未留存'?'尚未留存':'以'+src+'为主'}。计划通过${conn}试点，预算${budget}。</p>
+ ${current.redacted?'<small>旧资料中不适合展示的内容已隐藏。请重新核对访谈并生成建议。</small>':''}
  ${interactive&&sample?'<small>这是一份示例。编辑、调整费率或生成试点建议后，会保存到我的报告。</small>':''}</section>
  <section class="summary"><div class="label">优先试点</div><div class="metrics">
  <div><strong>${p.title}智能体</strong><small>验收人 · ${p.owner}</small></div><div><strong>${days(p)}</strong><small>首项工期</small></div>
  <div><strong>${range(p)}</strong><small>首项费用 · 人民币</small></div></div>
  <p><b>为什么先做它　</b>${e.reason}${src==='尚未留存'?'先收集样本，收集期不计入工期。':''}${e.fit}</p></section>
+ ${compare31(e,current.proof,interactive)}
  <div class="repbody"><div class="primaryCol"><div class="row split section"><h2>三个智能体建议</h2><small>各项可独立试点，费用无需相加</small></div>
  ${plans}<section class="pricing"><h3>怎么估算工期和费用？</h3>
  <p>按一个数据源、一人全职计算。基础工作为流程梳理 1 天、配置开发 2–4 天与验收 1 天。按资料「${src}」增加 ${e.ds} 天，「${conn}」增加 ${e.api} 天，「${volume}」增加 ${e.load} 天，另留联调 0–2 天。</p>
@@ -216,7 +328,7 @@ function showReport(stay=false){
  byId('quote').onsubmit=e=>{e.preventDefault();price([byId('rate1').valueAsNumber,byId('rate2').valueAsNumber])}
  for(let el of document.querySelectorAll('[data-task]'))el.onchange=saveTasks
  if(analyzing===current.id){
-  for(let el of document.querySelectorAll('input,[data-do=modify],[data-do=default],#quote button'))el.disabled=true
+  for(let el of document.querySelectorAll('input,[data-do=modify],[data-do=default],[data-do=proof],[data-do=unproof],#quote button'))el.disabled=true
  }
 }
 async function saveTasks(){
@@ -270,7 +382,7 @@ async function analyze(auto=false){
  }
 }
 async function download(){
- if(!ratesReady())return
+ if(!canExport())return
  const doc=current
  const css=await cssSource
  if(current!==doc)return
@@ -313,7 +425,11 @@ document.addEventListener('click',async e=>{
  case 'choice':{const [n,i]=key.split(',').map(Number);reply(n,questions[n][1][i]);break}
  case 'report':showReport();break
  case 'download':download();break
- case 'print':if(ratesReady())window.print();break
+ case 'print':if(canExport())window.print();break
+ case 'proof':openProof31();break
+ case 'unproof':openProof31(true);break
+ case 'closeproof':byId('proofPanel').replaceChildren();byId('proofPanel').hidden=true;break
+ case 'template':template31();break
  case 'remove':remove(key);break
  case 'analyze':analyze();break
  case 'default':price([1000,1500]);break
@@ -397,6 +513,7 @@ byId('chat31Form').onsubmit=async e=>{
  const c=active31,q=input31.value.trim(),info=context31()
  if(!c||c.busy)return
  if(!q){c.error='请输入业务问题再发送。';render31Chat();return}
+ if(risky(q)&&/[\d一二三四五六七八九十百千万亿两零〇]/.test(q)){c.error='请移除收益数字，再询问流程或验收方法。';render31Chat();return}
  c.draft=q;c.error='';c.busy='send';render31Chat()
  try{
   const r=await T06.api('chat',{...info.payload,question:q,...(c.thread?{thread:c.thread,turn:c.turn}:{})})

@@ -52,13 +52,13 @@ function overview(s,d) {
  const metrics=kpi('待回复',n,'#'+tasks.find(t=>t[0]!=='34')[0],'咨询、住客及工具支持')+kpi('营业中店铺',s.active,'#30','共 '+fmt(s.stores)+' 家 · 暂停 '+fmt(s.blocked)+' 家')+kpi('值班计时中',s.working,'#34','已认领 '+fmt(s.linked)+' / '+fmt(s.people)+' 个岗位')+kpi('待核工时',s.pending,'/34/?manage=1#hours','前往核对工时单 ↗')
  const todo=tasks.map(([i,t,c])=>link('#'+i,'<span class="stamp">'+icon(i)+'</span><b>'+t+'</b><span class="count '+(c?'hot':'')+'">'+(c?fmt(c)+' 项待处理':'暂无待办')+'</span><i>›</i>','task')).join('')
  const shortcut=(i,txt)=>link('#'+i,'<span>'+meta[i][0]+'</span><b>'+txt+'</b><i>›</i>','quick')
- const countLinks=shortcut('31',fmt(s.reports)+' 份诊断记录')+shortcut('33',fmt(s.letters)+' 封已存密信')+shortcut('34',fmt(s.scheduled)+' / '+fmt(s.slots)+' 班已排')
+ const countLinks=shortcut('31',fmt(s.reports)+' 份诊断记录')+shortcut('33',fmt(s.letters)+' 封已存密信')+shortcut('34',fmt(s.readySlots)+' / '+fmt(s.slots)+' 班具备上岗资格')
  return '<div class="metrics">'+metrics+'</div><div class="cols"><section class="panel"><h3>待办事项</h3>'+todo+'</section><section class="panel"><h3>服务概况</h3>'+countLinks+'<p>诊断记录含草稿。后台仅统计报告与密信数量，不显示正文。</p></section></div>'+
  '<section class="panel"><div class="split"><h3>最近操作</h3>'+link('#audit','查看全部 ›')+'</div>'+(history(d.logs)||'<p class="quiet">暂无操作记录。处理工单、管理店铺或调整班次后，这里会显示操作时间和经办人。</p>')+'</section>'
 }
 function shift(s) {
- const choices=[['','员工管理','新增员工、编辑名字或删除员工，安排可用时段与时薪。'],['#rota','周班表','检查空缺，按可用时段重新排班。'],['#hours','团队工时','核对计时、休息时长与待审批金额。']]
- return '<div class="metrics">'+kpi('员工人数',s.people,'/34/?manage=1',s.linked+' 人已绑定')+kpi('本周已排班',s.scheduled,'/34/?manage=1#rota','共 '+s.slots+' 班')+kpi('值班计时中',s.working,'/34/?manage=1#hours','已排除暂停计时')+kpi('待核工时',s.pending,'/34/?manage=1#hours','待审批记录')+'</div><section class="panel"><h3>店长工作台</h3>'+choices.map(([hash,t,desc])=>link('/34/?manage=1'+hash,'<div><b>'+t+'</b><small>'+desc+'</small></div><i>↗</i>','task')).join('')+'</section>'
+ const choices=[['','员工管理','新增员工、编辑名字或删除员工，安排可用时段与时薪。'],['#rota','周班表','查看上岗资格，邀请已培训员工替班，跟进交接。'],['#hours','团队工时','核对计时、休息时长与待审批金额。']]
+ return '<div class="metrics">'+kpi('员工人数',s.people,'/34/?manage=1',s.linked+' 人已绑定 · '+s.readyPeople+' 人已培训')+kpi('具备上岗资格的班次',s.readySlots,'/34/?manage=1#rota',s.scheduled+' 班已排 · 共 '+s.slots+' 班')+kpi('值班计时中',s.working,'/34/?manage=1#hours','已排除暂停计时')+kpi('待核工时',s.pending,'/34/?manage=1#hours','待审批记录')+'</div><section class="panel"><h3>店长工作台</h3>'+link('/34/?manage=1#swaps','<div><b>替班与交接</b><small>'+fmt(s.swapPending)+' 份邀请等待回应 · '+fmt(s.slots-s.scheduled)+' 班空缺 · '+fmt(s.scheduled-s.readySlots)+' 班待绑定或培训</small></div><i>↗</i>','task')+choices.map(([hash,t,desc])=>link('/34/?manage=1'+hash,'<div><b>'+t+'</b><small>'+desc+'</small></div><i>↗</i>','task')).join('')+'</section>'
 }
 function intro(s) {
  if(section==='30')return '共 '+s.stores+' 家店铺，'+s.active+' 家营业中，'+s.blocked+' 家由后台暂停。仅展示已公开过的资料。'

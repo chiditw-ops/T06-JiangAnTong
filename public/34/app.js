@@ -5,7 +5,7 @@ const $=s=>document.querySelector(s),main=$('#view'),pop=$('#pop')
 const wantsManager=new URLSearchParams(location.search).get('manage')==='1'
 let managing=false
 const request=(op,data={})=>T06.api(op,{...data,employeeView:!managing})
-const days=[...'一二三四五六日'],times=['08–11','11–14','14–17','17–20'],nav=['工作台','排班表','培训室','工时单','员工管理'],ico=['home','calendar','book','bill','home']
+const days=[...'一二三四五六日'],times=['08–11','11–14','14–17','17–20'],nav=['工作台','排班表','培训室','工时单','员工管理','替班交接']
 const code=i=>'C'+String(i).padStart(2,'0'),pad=i=>String(i).padStart(2,'0')
 const clock=s=>[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(pad).join(':')
 const money=c=>'¥'+(c/100).toFixed(2)
@@ -19,7 +19,7 @@ let current=null,tab=0,stage=0,draft=[],editing,nt,syncStamp=Date.now(),syncAt=p
 try{big=localStorage.getItem('tongban.large')==='on'}catch{}
 const elapsed=()=>state.live?Math.floor((state.live.ms+(state.live.start==null?0:Math.max(0,now()-state.live.start)))/1000):0
 const cost=()=>Math.floor((elapsed()*state.live.rate+1800)/3600)
-const shifts=()=>state.plan.map((_,k)=>k).filter(k=>state.plan[k]===current).sort((a,b)=>((a>>2)+7-day())%7-((b>>2)+7-day())%7)
+const shifts=()=>state.plan.map((_,k)=>k).filter(k=>state.plan[k]===current).sort((a,b)=>state.shiftAt?.[a]-state.shiftAt?.[b])
 const badge=(s,cls='')=>'<span class="badge '+cls+'">'+s+'</span>'
 function btn(act,txt,cl='',attrs=''){return '<button class="'+cl+'" data-act="'+act+'" '+attrs+'>'+txt+'</button>'}
 function message(text){
@@ -51,9 +51,10 @@ async function pull(initial=false){
  const next=await request('state')
  if(seq!==seenResponse||activeCall)return
  const previous=state
- if(previous&&(pop.open||document.hidden)&&!initial)return
+ if(previous&&(pop.open||document.hidden||window.JATDictation?.active)&&!initial)return
  const changed=!previous||JSON.stringify({...previous,stamp:0,invitation:null,newId:null})!==JSON.stringify({...next,stamp:0,invitation:null,newId:null})
  const selected=$('input[name=answer]:checked')?.value,focus=document.activeElement?.dataset?.act
+ if(changed)trackPlan(previous,next,'sync')
  applyState(next)
  if(changed||initial){
   if(!state.admin&&tab===4)tab=0
@@ -79,6 +80,7 @@ async function save(op,data,target,tip){
  try{
  const result=await request(op,{version:state.version,...data})
  if(pop.open)pop.close()
+ trackPlan(state,result,op)
  applyState(result)
  if(target!=null)tab=managing&&target===0?4:target
  if(op==='add')focusRow=result.newId
@@ -103,14 +105,15 @@ function access(){
 function render(focus=true){
  stopReading()
  access()
- const views=state.admin?[4,1,3]:[0,1,2,3]
+ const views=state.admin?[4,1,5,3]:mine()?[0,1,5,2,3]:[0,1,2,3]
  if(!views.includes(tab))tab=views[0]
- $('#tabs').innerHTML=views.map(i=>btn('nav'+i,state.admin&&i===3?'团队工时':nav[i],'tab',i===tab?'aria-current="page"':'')).join('')+
+ $('#tabs').innerHTML=views.map(i=>btn('nav'+i,state.admin&&i===3?'团队工时':nav[i]+(i===5&&pendingCount()?' · '+pendingCount():''),'tab',i===tab?'aria-current="page"':'')).join('')+
  '<div class="identitySmall">'+(state.admin?'已排 '+state.plan.filter(i=>i>0).length+' / 28 班':mine()?code(current)+' · '+esc(mine().alias):state.logged?'待绑定岗位':'访客')+'</div>'
- main.innerHTML=[home,plan,learn,bill,admin][tab]()
+ main.innerHTML=(tab===0||tab===4?pendingNotice():'')+[home,plan,learn,bill,admin,handoff][tab]()
  const h=main.querySelector('h1');h.id='pageTitle';h.tabIndex=-1
  document.title=nav[tab]+' · '+(state.admin?'店长后台':'员工端')+' · 同班咖啡'
- if(managing)history.replaceState(null,'','/34/?manage=1'+(tab===1?'#rota':tab===3?'#hours':''))
+ if(managing)history.replaceState(null,'','/34/?manage=1'+(tab===1?'#rota':tab===3?'#hours':tab===5?'#swaps':''))
+ else if(tab===5||location.hash==='#swaps')history.replaceState(null,'','/34/'+(tab===5?'#swaps':''))
  if(focus){h.focus({preventScroll:true});window.scrollTo(0,0)}
 }
 function accessButton(){
@@ -141,7 +144,7 @@ function clockCard(){
 function home(){
  const p=mine(),my=shifts()
  let summary='<h2>加入工作区</h2><p>登录后点「输入邀请码」，填写从店长处领取的 24 位邀请码。每位伙伴使用独立账户，看到自己的工时单。</p>'
- if(p)summary='<div class="row"><h2>我的每周班次</h2>'+btn('nav1','团队班表 '+svg('arrow'))+'</div><div class="list">'+(my.map(k=>'<div class="line"><b>周'+days[k>>2]+'</b><div class="grow"><strong>'+slot(k).slice(3)+'</strong><div class="small">远程吧台 · '+['开店','午间','午后','晚间'][k%4]+'班</div></div>'+badge(k===state.slot?'当班':(k>>2)===day()?'今天':'3 小时')+'</div>').join('')||'<p>本周没有固定班次，可更新可用时段。</p>')+'</div>'
+ if(p)summary='<div class="row"><h2>我的近期班次</h2>'+btn('nav1','团队班表 '+svg('arrow'))+'</div><div class="list">'+(my.map(k=>'<div class="line"><b>'+dutyDate(state.shiftAt?.[k],true)+'</b><div class="grow"><strong>'+slot(k)+'</strong><div class="small">'+(singleCover(k)?'单次替班 · 原班 '+esc(originalName(k)):'固定排班')+' · '+['开店','午间','午后','晚间'][k%4]+'班</div></div>'+badge(dutyText(k),duty(k)==='draft'?'':'good')+'</div>').join('')||'<p>暂时没有安排班次，可更新可用时段。</p>')+'</div>' 
  return '<div class="columns opening">'+hero()+clockCard()+'</div><div class="columns below"><article class="stack">'+summary+'</article><aside class="stack"><h2>岗前陪练</h2><p>把操作要点换成一段能直接照读的交接对话。</p>'+aiBox('lesson',Math.min(state.stage,2))+'</aside></div>'
 }
 function aiBox(topic,i){
@@ -163,7 +166,7 @@ function matrix(a){
   rows+='<tr><th scope="row">周'+days[d]+'</th>'
   for(let k=d*4;k<d*4+4;k++){
    const i=state.plan[k]
-   rows+='<td>'+(a?btn('toggle'+k,a[k]?'可用':'—','cell','aria-pressed="'+a[k]+'" aria-label="'+slot(k).replace('–','至')+'可工作"'):'<span class="cell '+(i===current?'me':i<0?'vacancy':'')+'">'+(i<0?'空缺':esc(person(i)?.alias)+(i===current?'<span class="sr">，我的班次</span>':''))+'</span>')+'</td>'
+   rows+='<td>'+(a?btn('toggle'+k,ownedLock(k)?'锁定':a[k]?'可用':'—','cell','aria-pressed="'+a[k]+'" aria-label="'+slotVoice(k)+(ownedLock(k)?'正在计时，已锁定" disabled':'可工作"')):dutyCell(k))+'</td>'
   }
   rows+='</tr>'
  }
@@ -174,10 +177,10 @@ function restricted(title){
 }
 function plan(){
  if(!state.admin&&!mine())return restricted('团队排班表')
- const filled=state.plan.filter(i=>i>0).length
- return '<div class="row heading"><h1>团队排班表</h1><div class="actions">'+(state.admin?btn('auto','自动排班','primary'):'')+btn('edit','编辑可用时段',state.admin?'':'primary',state.people.length?'':'disabled')+btn('roster','导出班表')+'</div></div>'+
- '<div class="columns"><article>'+matrix()+'</article><aside class="stack"><h2>每周覆盖</h2><div><strong class="stat">'+filled+'<small> / 28 班</small></strong><p>'+new Set(state.plan.filter(i=>i>0)).size+' 人已排班 · '+(28-filled)+' 个空缺</p></div><progress aria-label="每周已安排班次" max="28" value="'+filled+'"></progress>'+
- (state.admin?'<p class="small">按岗位可用时段匹配。请在「员工管理」核对领取和培训情况，未绑定账号的员工也可预排。</p>'+aiBox('staffing'): '<p>高亮显示我的班次。时段保存后自动重新匹配，工作前请核对最新班表。</p>')+'</aside></div>'
+ const valid=state.plan.filter((_,k)=>['active','ready'].includes(duty(k))).length
+ return '<div class="row heading"><h1>团队排班表</h1><div class="actions">'+(state.admin?btn('offer','发起替班','primary')+btn('auto','自动排班'):'')+btn('edit','编辑可用时段',state.admin?'':'primary',state.people.length?'':'disabled')+btn('roster','导出班表')+btn('refresh','刷新')+'</div></div>'+
+ pendingNotice()+changesBox()+singleCoverList()+'<div class="columns"><article class="rotaGrid">'+matrix()+'</article><aside class="stack"><h2>'+(state.admin?'团队上岗准备':'我的上岗准备')+'</h2>'+dutySummary()+
+ (state.admin?'<div><b>'+valid+' / 28 班已具备上岗条件</b><progress aria-label="可上岗及已开工班次" max="28" value="'+valid+'"></progress></div><p class="small">预排员工尚未绑定账号或未通过培训。点班表查看可替班员工。已开工班次在结算前锁定。</p>'+aiBox('staffing'): '<p class="small">高亮格为你的班次。培训通过后才可上岗，已开工班次在结算前锁定。其他员工仅显示昵称。</p>'+btn('nav5','查看替班邀请','soft'))+'</aside></div>'
 }
 
 
@@ -186,7 +189,7 @@ function editor(id){
  if(!target?.avail)return message('请先绑定自己的岗位。')
  editing=id;draft=target.avail.slice()
  popup('编辑每周时段', (state.admin?'<select id="editId" aria-label="选择伙伴">'+state.people.map(p=>'<option value="'+p.id+'" '+(id===p.id?'selected':'')+'>'+code(p.id)+' · '+esc(p.alias)+'</option>').join('')+'</select>':'')+
- '<div class="actions">'+btn('all','全选')+btn('clear','清空')+'</div><div id="gridEditor">'+matrix(draft)+'</div><p class="small">保存后全店自动重新排班。切换岗位前请先保存。</p>'+btn('commit','保存并自动排班','primary'))
+ '<div class="actions">'+btn('all','全选')+btn('clear','清空')+'</div><div id="gridEditor">'+matrix(draft)+'</div><p class="small">保留其他已排班次，已开工时段不可调整。取消可用时段会释放该班次，包含已接受的替班。</p><p id="draftInfo" role="status" class="small"></p>'+btn('commit','保存可用时段','primary'))
 }
 function learn(){
  const l=state.lessons[stage],personal=!!mine()&&!state.passed
@@ -276,19 +279,20 @@ function download(name,rows){
  a.download='同班咖啡-'+name+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)
 }
 function exportRoster(){
- download('每周班表',[['星期','时间','员工编号','员工昵称'],...state.plan.map((id,k)=>['周'+days[k>>2],slot(k).slice(3),id<0?'':code(id),id<0?'空缺':person(id).alias])])
+ download('每周班表',[['星期','时间','员工编号','员工昵称','上岗状态','本次日期（北京时间）','单次替班','固定排班员工'],...state.plan.map((id,k)=>['周'+days[k>>2],slot(k).slice(3),id<0?'':code(id),id<0?'空缺':person(id).alias,dutyText(k),dutyDate(state.shiftAt?.[k]),singleCover(k)?'已确认':pendingFor(k)?'待答复':'',originalName(k)])])
 }
 function exportTimes(){
  download((teamMode?'团队':'个人')+'工时单',[['编号','员工编号','员工昵称','类别','上岗时间','结束时间','暂停次数','有效整秒','时薪元','应计元','核对时间'],...records().map(l=>[l.id,code(l.person),l.alias,l.kind,date(l.at),date(l.end),l.pauses,l.sec,(l.rate/100).toFixed(2),(l.cents/100).toFixed(2),l.approved?date(l.approved):'待核对'])])
 }
 function describe(){
  const info=nav[tab]+'。'+(mine()?mine().alias+'。':'')
- if(tab===0&&mine())return info+(state.passed?'培训已通过。':'请先完成培训。')+'我的班次。'+(shifts().map(k=>slot(k).replace('–','至')).join('，')||'暂无固定班次')+'。'+(state.live?'有效时长 '+elapsed()+' 秒，应计金额 '+money(cost())+'。':'当前没有计时。')
+ if(tab===0&&mine())return info+(state.passed?'培训已通过。':'请先完成培训。')+'我的班次。'+(shifts().map(k=>dutyDate(state.shiftAt?.[k])+describer(k)).join('，')||'暂无固定班次')+'。'+(state.live?'有效时长 '+elapsed()+' 秒，应计金额 '+money(cost())+'。':'当前没有计时。')+(pendingCount()?readHandoff():'')
  if(tab===4&&state.admin){
   const p=person(focusRow)||state.people[0]
   return '员工管理。共 '+state.people.length+' 人。'+(p?'当前选择 '+code(p.id)+'，'+p.alias+'。'+staffStatus(p)+'。每周可用 '+p.avail.filter(Boolean).length+' 个时段。已排 '+state.plan.filter(i=>i===p.id).length+' 班。可编辑名字或时段。':'可以新增员工。')
  }
- if(tab===1&&state.plan.length)return info+state.plan.map((id,k)=>slot(k).replace('–','至')+'，'+(id<0?'空缺':person(id).alias)+'。').join('')
+ if(tab===5)return info+readHandoff()
+ if(tab===1&&state.plan.length)return info+(state.admin?state.plan.map((_,k)=>k):shifts()).map(k=>describer(k)+'。').join('')+readHandoff()
  if(tab===2){const l=state.lessons[stage];return info+l[0]+'。'+l[1]+l[2]+l[3].map((a,i)=>'选项'+(i+1)+'。'+a+'。').join('')}
  return info+main.innerText.slice(0,440).replace(/\n+/g,'。')
 }
@@ -317,8 +321,12 @@ async function action(a){
   ++seenResponse;tab=next;teamMode=false;stage=state.passed?0:Math.min(state.stage,2);render();return
  }
  if(a.startsWith('say'))return executeCommand(a.slice(3))
+ if(a==='dismissPlan'){planChange=null;$('#planChange')?.remove();$('#pageTitle')?.focus();return}
+ if(/^(offer|proposeSwap|sendSwap|swap|confirm_swap)/.test(a))return swapAction(a)
  if(a.startsWith('toggle')||a==='all'||a==='clear'){
-  if(a.startsWith('toggle')){let k=+a.slice(6);draft[k]=!draft[k]}else draft.fill(a==='all')
+  if(a.startsWith('toggle')){let k=+a.slice(6);if(!ownedLock(k))draft[k]=!draft[k]}else draft=draft.map((v,k)=>ownedLock(k)?v:a==='all')
+  const release=draft.map((_,k)=>k).filter(k=>!draft[k]&&(state.plan[k]===editing||templateStaff(k)===editing))
+  $('#draftInfo').textContent='已选 '+draft.filter(Boolean).length+' 个时段。'+(release.length?'将释放 '+release.map(slot).join('、')+'。':'当前已排班次全部保留。')
   $('#gridEditor').innerHTML=matrix(draft);pop.querySelector('[data-act="'+a+'"]').focus({preventScroll:true});return
  }
  const job=state.live,ref=job?{sid:job.sid,revision:job.revision}:{}
@@ -376,10 +384,10 @@ async function action(a){
  case 'dictate':$('#dictationHelp').hidden=false;$('#command').setAttribute('aria-describedby','dictationHelp');$('#command').focus();break
  case 'checkDevice':checkDevice();break
  case 'sample':narrate(true);break
- case 'heard':mark('speaker','本人确认听清');status('已记录试读结果。');break
- case 'notHeard':mark('speaker','未听清');status('请检查音量、输出设备和中文语音包。',true);break
+ case 'heard':mark('speaker','本人确认听清');voiceStatus('已记录试读结果。');break
+ case 'notHeard':mark('speaker','未听清');voiceStatus('请检查音量、输出设备和中文语音包。',true);break
  case 'testMic':listen(true);break
- case 'readerPass':case 'readerFail':mark('reader',a==='readerPass'?'本人确认听见':'未听见');status(a==='readerPass'?'已记录读屏反馈，请继续核对培训流程。':'请检查系统读屏是否开启，再用 Tab 定位按钮。');break
+ case 'readerPass':case 'readerFail':mark('reader',a==='readerPass'?'本人确认听见':'未听见');voiceStatus(a==='readerPass'?'已记录读屏反馈，请继续核对培训流程。':'请检查系统读屏是否开启，再用 Tab 定位按钮。');break
  case 'deviceReport':deviceReport();break
  case 'confirmVoice':{
   const proposal=pendingAction;pendingAction=null;pop.close()
@@ -424,6 +432,7 @@ document.addEventListener('keydown',e=>{
 })
 function haltAudio(){stopReading();stopListening('页面切至后台，已停止聆听。')}
 window.addEventListener('pagehide',haltAudio)
+window.addEventListener('hashchange',()=>{if(['','#swaps','#hours','#rota','#learn'].includes(location.hash))location.reload()})
 window.addEventListener('jat-dictation-open',()=>{stopReading();stopListening()})
 document.addEventListener('visibilitychange',()=>{if(document.hidden)haltAudio();else if(!pop.open)pull()})
 setInterval(()=>{
@@ -432,7 +441,7 @@ setInterval(()=>{
  if($('#amt'))$('#amt').textContent=money(cost())
  if(pop.open&&$('#estimate'))$('#estimate').textContent=clock(elapsed())+' · '+money(cost())
 },300)
-setInterval(()=>{if(state&&!document.hidden&&!pop.open&&!activeCall&&!$('#aiOutput')?.dataset.busy&&tab!==4&&!teamMode)pull()},24000)
+setInterval(()=>{if(state&&!document.hidden&&!pop.open&&!activeCall&&!$('#aiOutput')?.dataset.busy&&![4,2].includes(tab)&&!teamMode)pull()},6000)
 async function boot(){
  try{
   session=await T06.ready
@@ -443,11 +452,11 @@ async function boot(){
   if(wantsManager&&!managing){
    history.replaceState(null,'',location.pathname);message('请使用店长账号登录后台。')
   }
-  const dest=new Map([['#rota',1],['#learn',2],['#hours',3]]).get(location.hash)
-  tab=managing?(dest===1?1:4):dest||0
+  const dest=new Map([['#rota',1],['#learn',2],['#hours',3],['#swaps',5]]).get(location.hash)
+  tab=managing?([1,5].includes(dest)?dest:4):dest||0
   await pull(true)
   if(managing&&dest===3)await showTeam()
-  else if(!managing&&dest)history.replaceState(null,'',location.pathname)
+  else if(!managing&&dest&&dest!==5)history.replaceState(null,'',location.pathname)
  }catch(e){problem(e)}
 }
 boot()

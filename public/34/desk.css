@@ -152,6 +152,43 @@ html.large .shell h2,html.large #pop h2{font-size:1.48rem}
 .rosterList{max-height:27rem}
 #staffForm{margin:0}
 .shell .admin .rosterList{scrollbar-gutter:stable}
+/* Weekly roster and handovers */
+.shell .rotaGrid{padding:15px 12px}
+.rotaGrid th:first-child{width:11%}
+.shell .rotaGrid .rotaCell{display:flex;flex-direction:column;gap:4px;line-height:1.28;font-size:.9rem;font-weight:600;border-radius:12px;min-height:64px;padding:5px 2px;border:1px solid transparent;color:var(--tb-ink);background:var(--tb-surface);box-shadow:none}
+.rotaGrid .rotaCell b{max-width:100%;overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.shell .rotaGrid .rotaCell small{color:inherit;font-size:.8rem;font-weight:500}
+.shell .rotaGrid .rotaCell.me{border-color:var(--tb-link);border-width:2px}
+.shell .rotaGrid .rotaCell.ready,.dutyStats .ready{color:var(--tb-pos);background:var(--tb-green)}
+.shell .rotaGrid .rotaCell.active,.dutyStats .active{background:var(--tb-purple)!important;color:#fff}
+.shell .rotaGrid .rotaCell.empty,.dutyStats .empty,.waiting{color:var(--tb-warn);background:var(--tb-amber)}
+.shell .rotaGrid button.rotaCell:hover{border-color:var(--tb-link)}
+.dutyStats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.dutyStats div{background:var(--tb-surface);color:var(--tb-muted);padding:10px 12px;border-radius:11px}
+.dutyStats strong{font-size:1.3em;font-variant-numeric:tabular-nums}
+.shell .swapNote{margin:0 0 16px;padding:13px 18px;border-left:4px solid var(--tb-link);border-radius:10px;background:var(--tb-pale)}
+.swapNote summary{cursor:pointer;color:var(--tb-link);font-weight:650;padding-block:5px}
+.swapNote ul{margin:0;padding-left:20px}
+.swapNote li{margin:4px 0}
+.swapNote .row button{min-height:36px;padding:.34em .8em}
+.exchanges .small,.swapRow,.swapRow .actions{margin-top:9px}
+.exchanges .noOffers{margin-block:24px 12px;color:var(--tb-muted)}
+.swapRow{border-top:1px solid var(--tb-line);padding:17px 0 9px}
+.swapRow .row{margin-bottom:5px}
+.swapRow .row strong{font-variant-numeric:tabular-nums}
+#swapSlot,#swapTarget{display:block;max-width:100%;border-radius:14px}
+.shell progress{display:block;margin-top:.7em}
+@media(min-width:941px){.columns.exchanges{grid-template-columns:1.15fr 1fr}}
+@media(max-width:680px){
+ .shell .rotaGrid{padding:12px 4px}
+ .shell .rotaGrid .rotaCell{font-size:.83rem;min-height:59px;padding:3px 0}
+ .shell .rotaGrid .rotaCell small{font-size:.72rem}
+ .shell .swapNote{padding:11px 12px}
+ .shell .rotaGrid table{border-spacing:2px}
+ .shell .rotaGrid th:first-child{width:12%}
+ html.large .rotaGrid .rotaCell small{font-size:.9rem}
+ #tabs .tab{flex-grow:1}
+}
 @media(min-width:941px){.columns.admin{grid-template-columns:minmax(0,1.5fr) minmax(340px,1fr)}}
 @media(max-width:520px){
  .staffActions button{flex:auto}

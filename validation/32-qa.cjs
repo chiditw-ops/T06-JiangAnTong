@@ -28,7 +28,7 @@ const expect=[
  ['bags',/当日/,/寄存/],['wifi',/房卡套/,/密码/],['lift',/无障碍电梯/,/轮椅/,/客房楼层/,/确认/],
  ['walk',/黎黄陂路/,/旧址/],['metro',/1 号线/,/6 号线/,/大智路/],['history',/公寓/,/巴诺夫/],['restore',/2024 年 12 月/],
  ['checkin',/2 pm/],['breakfast',/10 am/],['room',/towels/,/reception/],
- ['laundry',/shirts/,/reception/,/washing/,/cost/],['bags',/for the day/,/after checkout/],['walk',/Lihuangpi/,/street/i],
+ ['laundry',/shirts/,/reception/,/washing/,/cost/],['bags',/same day only/,/after you check out/],['walk',/Lihuangpi/,/street/i],
  ['metro',/Line 1 or 6/,/Dazhi Road/],['ride',/driver/,/洞庭街73号/],['history',/1901/,/1910/,/Banov/],['architecture',/triangular/,/red brick/]
 ];
 const more=[
@@ -80,6 +80,30 @@ if(!base.startsWith('http://127.0.0.1:'))throw Error('Use a private loopback tes
   console.log(group,ok,list.length)
  }
  assert.equal(allPass,86,JSON.stringify(errors))
+ const phrasing=[
+  ['一早抵达能不能进房？','early',/空房/],['早上九点到店能领房卡吗？','early',/空房/],
+  ['出差的发票需要找谁办理？','invoice',/离店前/],['到店时能否停车？','parking',/收费/],
+  ['哪里适合看江景？','river',/汉口江滩/],['可以带宠物入住吗？','pet',/确认/],
+  ['刷房卡之前在哪里找无线密码？','wifi',/房卡套/],['坐六号线去酒店在哪站下？','metro',/大智路/],
+  ['巴公改造后哪年重新对外开放？','restore',/2024/],['俄国茶商盖的楼建成于哪年？','history',/1910/],
+  ['May I keep the room until 3 pm?','late',/availability/],
+  ['Getting online in my room is tricky. Any tips?','wifi',/key card sleeve/],
+  ['Which stop should we use on line six?','metro',/Dazhi/],
+  ['Our room key is here. Are there stairs to the floor?','lift',/lift/],
+  ['Is it possible to come by cab from the railway station?','ride',/73/],
+  ['I want to see the riverfront. Where should I start?','river',/Hankou River Beach/],
+  ['Are there any restrictions on pets at check-in?','pet',/check with reception/],
+  ['Would you keep our luggage while we explore?','bags',/same day only/],
+  ['What should I do about parking fees?','parking',/rates/],
+  ['When did Banov House reopen after renovation?','restore',/December 2024/]
+ ]
+ for(const [q,k,expect] of phrasing){
+  await p.fill('#question',q);await p.click('#send')
+  const row=p.locator('.answer').first()
+  assert.equal(await row.getAttribute('data-key'),k,q)
+  assert.match(await row.innerText(),expect,q)
+ }
+ console.log('Additional guide paraphrases passed',phrasing.length)
  await p.locator('.toggle').click()
  let received=[];
  await p.route('**/api/32/ask',async r=>{
@@ -109,6 +133,32 @@ if(!base.startsWith('http://127.0.0.1:'))throw Error('Use a private loopback tes
  }
  await p.waitForSelector('#aiReply');assert.equal(received.length,5);assert.equal(received[4].lang,'en')
  assert.equal(await p.evaluate(()=>sessionStorage.getItem('jat.search.32')),null)
+ await p.route('**/api/32/ask',async r=>{
+  const lang=r.request().postDataJSON().lang
+  if(lang==='en')return r.fulfill({json:{topics:['history'],articles:{},verified:true,answer:'The building was completed in 1910.'}})
+  return r.fulfill({json:{topics:['parking'],articles:{},verified:false,answer:'保证有停车位。',desk:true,reason:'unsupported'}})
+ })
+ await p.fill('#question','When was it built?');await p.click('#send')
+ await p.waitForSelector('#citationStrip .source');assert.match(await p.locator('#citationStrip .source').first().getAttribute('href'),/www.wuhan.gov.cn/)
+ await p.fill('#question','停车费怎么算？');await p.click('#send')
+ await p.waitForSelector('#status[data-mode="manual"]')
+ assert(!await p.locator('#aiReply').isVisible())
+ assert.match(await p.locator('#status').innerText(),/手册原文/);assert.match(await p.locator('#answers').innerText(),/车位有限/)
+ assert(!(await p.locator('#results').innerText()).includes('保证'))
+ assert(!await p.locator('#citationStrip').isVisible())
+ await p.locator('.toggle').click()
+ await p.fill('#question','我想开票，也想问停车收费。');await p.click('#send')
+ await p.waitForSelector('#deskTopic');await fits(p)
+ await p.click('#quickDesk')
+ assert.equal((await p.evaluate(async()=>(await T06.api('mine')).tickets)).length,0)
+ await p.selectOption('#deskTopic','invoice');await p.click('#quickDesk');await p.waitForSelector('.ticket b')
+ const one=(await p.evaluate(async()=>(await T06.api('mine')).tickets))[0]
+ assert.equal(one.topic,'invoice')
+ await p.evaluate(async id=>{await T06.api("cancel",{id});await T06.api("clear",{id})},one.id)
+ await p.click('#refresh');await p.locator('.ticket b').waitFor({state:'detached'})
+ await p.fill('#question','Can I get my shirt washed?');await p.click('#send')
+ await p.locator('.toggle').click()
+ console.log("Source links, guide fallback and explicit multi-topic handoff verified.")
  console.log('Bilingual AI UI, context, voice, source review, unsupported / offline handling and private home handoff passed.')
  await p.unroute('**/api/32/ask')
  await p.click('#quickDesk');await p.waitForSelector('.ticket b')
@@ -141,7 +191,10 @@ if(!base.startsWith('http://127.0.0.1:'))throw Error('Use a private loopback tes
  await staff.fill('#descEn','');await speak(staff,'#descEn','Breakfast at 07:00–10:00.','en-US')
  if(out)await staff.screenshot({path:path.join(out,'32-book.jpg'),quality:87})
  await staff.click('#publish');await staff.getByText('已发布，住客下次检索或刷新即可读取。',{exact:true}).waitFor()
- await p.click('#refresh');await p.locator('#topics button').nth(1).click();await p.getByText('Breakfast at 07:00–10:00.',{exact:true}).waitFor()
+ await p.locator('.toggle').click()
+ await p.fill('#question','Where can I have breakfast?');await p.click('#send')
+ await p.getByText('Breakfast at 07:00–10:00.',{exact:true}).waitFor()
+ await p.locator('.toggle').click()
  staff.on('dialog',d=>d.accept());await staff.click('#removeEntry');await staff.getByText('已恢复为示例须知。',{exact:true}).waitFor()
  await staff.click('#newEntry');await staff.fill('#titleZh','热水');await staff.fill('#titleEn','Hot water');await staff.fill('#descZh','请至大堂。');await staff.fill('#descEn','Please ask in the lobby.');await staff.click('#publish');await staff.getByText('已发布，住客下次检索或刷新即可读取。',{exact:true}).waitFor()
  await staff.click('#removeEntry');await staff.getByText('主题已删除。',{exact:true}).waitFor()

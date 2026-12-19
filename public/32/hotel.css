@@ -88,11 +88,18 @@ footer button{flex:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
 #aiReply{font-size:17px;font-weight:520;line-height:1.7;margin:.45em 0;white-space:pre-line;overflow-wrap:anywhere}
 #policyNote{font-size:13px;color:var(--sub);margin:.2em 0 .45em}
+#citationStrip{padding:4px 0 8px}
+#citationStrip .source{min-height:32px;padding:4px 0}
 #sourceTitle{padding:10px 15px;color:var(--violet);background:linear-gradient(var(--shine),var(--tint));border-radius:22px;font-weight:650;font-size:14px;cursor:pointer;box-shadow:inset 0 1px 0 #fff5,0 2px 0 var(--lift);border:1px solid var(--edge)}
 #guideSource[open] #sourceTitle:not([hidden]){margin-bottom:7px}
 #guideSource #sourceTitle:not([hidden])+#answers .answer h3{font-size:16px}
 #guideSource #sourceTitle:not([hidden])+#answers .answer p{font-size:15px;color:var(--sub)}
 #askBlock{scroll-margin-top:68px}
+#handoffChoice{margin-top:14px;border-top:1px dashed var(--edge);padding-top:12px}
+#deskLabel{display:block;color:var(--sub);font-size:14px;font-weight:650;margin-bottom:6px}
+#deskTopic{width:100%;max-width:100%;background:var(--paper,#fff);color:var(--ink);border:1px solid var(--edge);font-size:16px;min-height:44px;border-radius:13px;padding:7px 12px}
+#deskTopic option{background:var(--paper,#fff);color:var(--ink)}
+#status[data-mode="manual"],#status[data-mode="failed"]{color:var(--sub)}
 .staffLinks,#desk{margin-inline:auto;width:min(92%,1200px)}
 .staffLinks{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);font-size:14px;font-weight:680}
 .staffLinks a{display:flex;align-items:center;min-height:36px;text-decoration:none}

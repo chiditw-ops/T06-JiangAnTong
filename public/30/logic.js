@@ -16,7 +16,13 @@ function cn(s){
  return a+(b??0)
 }
 // 展示、导出和扫码进入时共用同一套输入检查。
+function riskyClaim(s){
+ const compact=s.normalize('NFKC').replace(/[\s\p{P}\p{Cf}\p{M}\p{S}]/gu,'')
+  .replace(/[僅敵別擺脫遠離頭終結壓緩網國獨無輕萬]/g,c=>'仅敌别摆脱远离头终结压缓网国独无轻万'['僅敵別擺脫遠離頭終結壓緩網國獨無輕萬'.indexOf(c)])
+ return compact.match(/(?:一[口杯次颗粒袋瓶盒]|喝[完了]|吃[完了]|立即|马上|轻松|彻底|永久|快速|从此|就能|帮你|让你|告别|摆脱|远离|消除|终结|改善|缓解|解决).{0,6}(?:失眠|睡眠问题|便秘|脱发|疼痛|头痛|头疼|痘痘|色斑|高血压|糖尿病|疲劳)|永葆(?:青春|年轻|活力)|青春永驻|返老还童|逆转衰老|长生不老|永不衰老|包治百病|百病全消|(?:全(?:宇宙|世界|天下|城|市|网|省|国|球|区)|全球|全国|世界|宇宙).{0,5}(?:仅此一家|独一份|独家|唯一|无对手|无可匹敌|无与伦比|无人能[敌比及]|无人可[及比]|无出其右)|无人能[敌比及]|举世无双|天下无双|天下无敌|冠绝全球|独步全球|onlyoneintheworld|curesall/i)?.[0]
+}
 function exaggerated(s){
+ if(riskyClaim(s))return true
  const normalized=s.normalize('NFKC').replace(/[證網國價強鮮優減輕療藥癒絕銷獨見級養帶漢華萬贏軍額無效]/g,c=>'证网国价强鲜优减轻疗药愈绝销独见级养带汉华万赢军额无效'['證網國價強鮮優減輕療藥癒絕銷獨見級養帶漢華萬贏軍額無效'.indexOf(c)])
  const compact=normalized.replace(/[\s\p{P}\p{Cf}\p{M}\p{S}]/gu,'')
  const claims=/保证|保准|包你|包您|承诺|百分之百|百分之[一壹]百|百分百|永远有效|持久有效|立竿见影|药到病除|见效|有效果|必见奇效|保你满意|包满意|无效退款|买贵必赔|假一赔|不反弹|无副作用|安全无害|零副作用|绝无副作用|永久有效/
@@ -26,7 +32,9 @@ function exaggerated(s){
 }
 function claimWarning(fields){
  const i=fields.findIndex(exaggerated)
- return i<0?'':['店名','商品','出摊信息'][i]+'中可能有夸大宣传。请删除排名、效果承诺或绝对化用语，仅填写可核实的事实。'
+ if(i<0)return ''
+ const word=riskyClaim(fields[i])||fields[i].match(reject)?.[0]
+ return ['店名','商品','出摊信息'][i]+(word?'中的「'+word+'」':'中')+'可能有夸大宣传。请删除排名、效果承诺或绝对化用语，仅填写可核实的事实。'
 }
 function parse(v){
  if(!Array.isArray(v)||v.length!==4||!Number.isInteger(v[3])||!samples[v[3]]||v.slice(0,3).some((x,i)=>typeof x!=='string'||!x.trim()||x.length>[48,320,140][i]))throw Error('请填好店名、商品和出摊信息，注意长度。')
@@ -121,6 +129,8 @@ function answer(shop,q,basket){
  if(each!==null&&!(each>=1&&each<=9999))return unknown
  const extra='(?:再来|来|买|要|点|拿|选|给我|加上|加|以及|然后|跟|还有|和|与|及|[,+、;])'
  const qtyRE=new RegExp(unit,'g')
+ // Remove spoken buying verbs only after matching product names.
+ expr=expr.replace(/(?:够不够|够不|够|能不能|可以|能|想|要|打算)?(?:喝|吃|购买|买下|买到|点上)(?=[零〇一二两三四五六七八九十百千\d@])/g,'')
  const rest=expr.replace(qtyRE,'').replace(/什么|选择/g,'')
   .replace(/您好|你好|老板|老板娘|麻烦|帮忙|帮我|请问|想问下|问下|咨询|请|能不能|可不可以|可以|看一下|看下|算一下|算算|算下|计算|算一算|总共|一共|总计|合在一起|合起来|一起|加起来|合计|共计|多少|几块|几元|多贵|几多|多少钱|怎么卖|怎么|总价|单价|价位|标价|卖价|价格|价钱|花费|人民币|分别|每种|各自|各|每杯|每份|手里有|预算|以内|以下|不超过|低于|少于|带了|带着|带|还差|剩下|还剩|还找|找零|找回|剩余|够不够|不够|足够|够|只有|仅有|手头|现金|现有|刚好|正好|真是|是不是|应该|应付|需要|打算|再来|加上|给我|另加|另外|以及|然后|还有|你们|你家|咱们|这两种|这两样|这几样|这几种|下单|一共|这些|两种|两样|付款|结账|结算/g,'')
   .replace(/[你我家是有就想买点拿选给再加跟和与及还都各共来卖要只另算带需要得花用收付找差省值够吗嘛咯哈么呢啊呀啦吧了的能可钱元总块应@,、+;?。!~]/g,'')

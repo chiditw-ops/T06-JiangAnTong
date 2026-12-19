@@ -66,17 +66,34 @@ function paint(){
  }
  paintAnswers();directory();paintTickets();
 }
+function serviceKeys(){
+ const focused=chosen.filter(k=>book[k]&&!['private','other','desk','facilities'].includes(k))
+ return focused.length?focused.filter(k=>!(k==='checkin'&&focused.includes('early'))&&!(k==='checkout'&&focused.includes('late'))):chosen.filter(k=>book[k]&&k!=='private')
+}
+function chooseService(){
+ const keys=serviceKeys(),pick=$('deskTopic'),prior=pick.value
+ $('handoffChoice').hidden=keys.length<2
+ $('deskLabel').textContent=tr('要转给前台的是哪一项？','Which topic should we send to reception?')
+ pick.replaceChildren(new Option(tr('选择服务主题','Select a topic'),''),...keys.map(k=>new Option(topic(k),k)))
+ if(keys.includes(prior))pick.value=prior
+}
 function paintAnswers(){
  $('answers').replaceChildren();
+ const visibleSources=$('citationStrip'),cited=new Set()
+ visibleSources.replaceChildren()
  const messages={
  guide:tr('住客手册','Guest guide'),lookup:tr('正在查阅手册并组织答复…','AI is checking the guest guide…'),
  ai:tr('AI 答复 · 依据住客手册','AI answer · From the guest guide'),private:tr('隐私提醒','Privacy notice'),
- failed:tr('AI 暂不可用，已显示手册结果','AI is unavailable · Guide results'),
+ failed:tr('AI 暂不可用 · 以下为住客手册原文','AI is unavailable · Guest guide excerpts'),
+ manual:tr('AI 答复未通过核验 · 以下为住客手册原文','AI answer could not be verified · Guest guide excerpts'),
+ stale:tr('暂时无法更新手册，请向前台核实','The guide could not be refreshed. Check with reception.'),
  changed:tr('手册刚刚更新，请按新内容确认或重新提问。','The guide changed. Review the new details or ask again.'),
  uncertain:tr('AI 未能确认，请向前台核实','AI couldn’t confirm this. Please check with reception.'),
  verify:tr('AI 答复 · 详情请与前台确认','AI answer · Confirm details with reception')
  };
  $('status').textContent=messages[mode];
+ $('status').dataset.mode=mode
+ chooseService()
  $('aiReply').textContent=reply;$('aiReply').hidden=!reply;
  $('policyNote').hidden=!reply||!chosen.some(k=>book[k]?.version&&(!book[k].updated||book[k].unconfirmed));
  $('policyNote').textContent=tr('含示例须知，请向酒店确认后再安排行程。','Includes a sample policy. Confirm with the hotel before making plans.');
@@ -87,10 +104,15 @@ function paintAnswers(){
   let r=book[k];if(!r)continue;
   let block=$el('article',undefined,'answer');block.dataset.key=k;
   block.append($el('h3',topic(k)),$el('p',getTxt(k)));
-  if(r.refs)for(const ref of r.refs){let a=$el('a',ref[en?1:0]+' ↗','source');a.target='_blank';a.rel='noopener noreferrer';a.href=ref[2];block.append(a)}
+  if(r.refs)for(const ref of r.refs){
+   const a=$el('a',ref[en?1:0]+' ↗','source');a.target='_blank';a.rel='noopener noreferrer';a.href=ref[2]
+   if(reply&&!cited.has(a.href)){visibleSources.append(a.cloneNode(true));cited.add(a.href)}
+   block.append(a)
+  }
   else if(r.version)block.append($el('div',!r.updated||r.unconfirmed?tr('示例须知 · 请以酒店确认为准','Sample policy · Confirm with the hotel'):tr('前台发布 · ','Reception · ')+format(r.updated),'mini'));
   $('answers').append(block)
  }
+ visibleSources.hidden=!cited.size
  $('listen').hidden=!chosen.length;label('listen',spk?tr('停止朗读','Stop reading'):tr('朗读','Listen'),spk?'stop':'speaker')
  $('quickDesk').hidden=chosen.includes('private');label('quickDesk',tr('转前台','Reception'),'bell');
  $('suggest').hidden=!related||!book[related];if(!$('suggest').hidden)label('suggest',topic(related)+' →');
@@ -116,6 +138,7 @@ function updateContext(keys){
  context=Array.from(new Set([...keys,...context])).filter(k=>book[k]&&!['other','private'].includes(k)).slice(0,4);
 }
 function setQuestion(q){
+ $('deskTopic').value=''
  stopSpeech();stopMic();related='';reply='';if(/[\u3400-\u9fff]/.test(q))en=false;else if(/[a-z]/i.test(q))en=true
  $('question').value='';$('question').blur();const local=detect(q);
  chosen=local;mode=local[0]==='private'?'private':'guide';
@@ -124,16 +147,39 @@ function setQuestion(q){
  else mode='lookup';
  paint();viewAnswers();return local
 }
+async function currentGuide(q,id,status,override=[]){
+ try{
+  const fresh=(await api('book')).book
+  if(id!==requestNo||managing)return
+  book=fresh;context=context.filter(k=>book[k])
+  const freshKeys=detect(q)
+  if(freshKeys.includes('private')){chosen=['private'];mode='private';context=[]}
+  else{
+   const known=override.filter(k=>k in book&&k!=='private'&&k!=='other')
+   chosen=freshKeys[0]==='other'&&known.length?known:freshKeys
+   mode=status==='manual'&&chosen[0]==='other'?'uncertain':status
+   updateContext(chosen)
+  }
+  reply='';related='';paint()
+ }catch{
+  if(id!==requestNo)return
+  mode='stale';reply='';chosen=['other'];related='';paintAnswers()
+ }
+}
 $('ask').onsubmit=async e=>{
  e.preventDefault();if(!ready)return;const q=$('question').value.trim();if(!q)return;
  const previous=context[0]||'',id=++requestNo,local=setQuestion(q);
- if(local[0]==='private'||!$('useAI').checked)return
+ if(local[0]==='private')return
+ if(!$('useAI').checked){await currentGuide(q,id,'guide');return}
  let timer;
  try{
   const timeout=new Promise((_,reject)=>{timer=setTimeout(()=>reject(new Error('timeout')),62000)});
   const response=await Promise.race([api('ask',{lang:lang(),q,previous,context}),timeout]);
   if(id!==requestNo)return
   const keys=response.topics.filter(k=>book[k]||response.articles[k]);
+  if(!response.verified&&response.reason!=='changed'){
+   await currentGuide(q,id,'manual',keys);return
+  }
   if(keys.length){
    Object.assign(book,response.articles);chosen=keys;updateContext(keys);
    if(response.verified===true&&typeof response.answer==='string'&&response.answer.trim()){
@@ -145,7 +191,7 @@ $('ask').onsubmit=async e=>{
   }
  }catch{
   if(id!==requestNo)return;
-  mode='failed';updateContext(local)
+  await currentGuide(q,id,'failed');return
  }finally{clearTimeout(timer)}
  if(id===requestNo){stopSpeech();paintAnswers();directory();viewAnswers()}
 }
@@ -235,9 +281,14 @@ async function contact(){
  if(q)setQuestion(q)
  if(chosen[0]==='private')return;
  if(mode==='lookup'){mode='guide';paintAnswers()}
+ const keys=serviceKeys(),target=keys.length>1?$('deskTopic').value:keys[0]
+ if(keys.length>1&&!keys.includes(target)){
+  $('deskTopic').focus();$('deskTopic').scrollIntoView({block:'nearest'})
+  toast(tr('请先选择转接主题。','Choose a topic for reception first.'));return
+ }
  working=true;$('quickDesk').disabled=$('connect').disabled=true;++pollId;
  try{
- const r=await api('request',{lang:lang(),topic:chosen[0]||'other'})
+ const r=await api('request',{lang:lang(),topic:target||'other'})
  tickets=r.tickets;myTicket=r.id;paintTickets();$('ticketStatus').textContent='';$('handoff').scrollTop=0
  $('inbox').scrollIntoView({block:'nearest'});toast(tr('已送达接待工作台。','Sent to the reception desk.'))
  }catch(e){toast(e.message);$('ticketStatus').textContent=e.message}

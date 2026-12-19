@@ -1,16 +1,16 @@
 import re,json,time,unicodedata
-from features import app32
+from features import app31,app32
 from engine import private
 
 # Only the service may choose URLs. The AI receives no user's saved records.
 CATALOG = {
- 'store':(30,'市集开店','/30/','核对商品和标价，发布后分享店铺二维码。','巷里集 摊主 摆摊 摊位 商品 价格 店铺 门店 询价 市集 出摊 扫码 二维码 开店 摊贩 标价 shop store market'),
- 'consult':(31,'企业诊断问答','/31/#ask','说明业务难题，向 AI 顾问追问原因和处理步骤。','知径 企业 盘点 库存 诊断 差异 提效 仓库 订单 补货 采购 流程 经营 对账 智能体 报价 成本 访谈 预算 备料 对不上 inventory stock business'),
+ 'store':(30,'市集开店','/30/','核对三句话里的品名、标价和宣传用语，发布后分享店铺码。','巷里集 摊主 摆摊 摊位 商品 价格 店铺 门店 询价 市集 出摊 扫码 二维码 开店 摊贩 标价 价格复核 宣传审核 改价 折扣 shop store market'),
+ 'consult':(31,'企业诊断问答','/31/#ask','对照业务样单和预算，比较三个方案并追问落地步骤。','知径 企业 盘点 库存 诊断 差异 提效 仓库 订单 补货 采购 流程 经营 对账 智能体 报价 成本 访谈 预算 备料 对不上 样单 试点 质检 整改 导入 inventory stock business'),
  'reports':(31,'我的诊断报告','/31/#library','查看已保存的访谈、报告和执行清单。','报告库 我的报告 历史报告 诊断报告 访谈记录 report'),
- 'hotel':(32,'住客服务','/32/','查看巴公房子中英文手册，或请前台协助。','住客 住宿 客房 酒店 巴公房子 入住 退房 早餐 前台 洗衣 住店 行李 寄存 地铁 交通 景点 guest hotel reception breakfast luggage checkout'),
- 'letter':(33,'写给未来的信','/33/','记录三段心情，选定片段后可以请 AI 陪写。','时间胶囊 十年 写信 未来 陪写 卡片 密信 封存 写作 寄信 Mark 印 letter future'),
+ 'hotel':(32,'住客服务','/32/','查看巴公房子中英文手册，或请前台协助。','住客 住宿 客房 酒店 停车 带宠物 发票 轮椅 无障碍 前台 叫车 巴公房子 入住 退房 早餐 前台 洗衣 住店 行李 寄存 地铁 交通 景点 parking pets wheelchair invoice guest hotel reception breakfast luggage checkout'),
+ 'letter':(33,'写给未来的信','/33/','先选卡片容量，边写边核对剩余空间，封存前确认原文。','时间胶囊 十年 写信 未来 陪写 卡片 密信 封存 写作 寄信 Mark 印 NFC 卡片容量 精简 试拆 余量 letter future'),
  'mail':(33,'我的加密信箱','/33/?view=mail','打开已保存的密信，使用独立口令在本机解密。','信箱 取信 打开旧信 解密 读信 已保存的信 加密信箱 解锁 mailbox'),
- 'work':(34,'咖啡排班','/34/#rota','查看本周班次和可用时段，店长可以分析缺口。','咖啡 轮班 班表 班次 排班 调班 替班 值班 上班 同班 人手 班务 roster rota shift'),
+ 'work':(34,'咖啡排班','/34/#rota','查看本周班次、是否可上岗和替班邀请。','咖啡 轮班 班表 班次 排班 调班 替班 换班 顶班 接班 请假 代班 值班 上班 同班 人手 班务 roster rota shift'),
  'train':(34,'岗前培训','/34/#learn','学习交接、暂停工作和下班流程，可生成交接练习。','培训 机器人 交接 远程 陪练 课程 上岗 读屏 training'),
  'hours':(34,'工时单','/34/#hours','查看有效工时和结算记录。','工时 考勤 时薪 核算 结算 薪资 工资 补贴 hours payroll'),
  'clock':(34,'上岗与计时','/34/','认领岗位、完成岗前培训并记录有效工时。','打卡 领岗 加班 认领 签到 暂停计时 邀请码 上岗 计时 clock')
@@ -45,7 +45,7 @@ def lookup(ctx,q):
         weight=99 if fold(q) in ('我的店铺','我的摊位','我的商店') else max(score(q,r['name']),score(q,names))
         if weight:own.append((weight,dict(id=30,title=r['name'],summary=('营业中' if r['active'] else '未发布')+' · '+names[:68],path='/30/#mine='+r['sid'],source='我的店铺')))
     for r in ctx.db.execute('SELECT id,body FROM p31_reports WHERE owner=? ORDER BY updated DESC',(ctx.uid,)):
-        body=json.loads(r['body'])
+        body=app31.safe_report(json.loads(r['body']))
         answers=body['answers']
         info=' · '.join(answers[1:3])
         weight=99 if fold(q) in ('我的报告','诊断报告','访谈记录','我的诊断报告') else max(score(q,answers[0]),score(q,info),score(q,body.get('issue') or ''))

@@ -24,6 +24,14 @@ class Guest:
         return hotel._ask(self,dict(q=q,**kw),lang)
 
 g=Guest()
+g.db.execute("UPDATE p32_guide SET en='Old sample.' WHERE id='bags'")
+g.db.execute("UPDATE p32_guide SET en='Published by reception.',updated=6 WHERE id='wifi'")
+hotel.init(g.db)
+assert 'same day only' in hotel._book(g.db)['bags']['en']
+assert hotel._book(g.db)['wifi']['en']=='Published by reception.'
+assert g.db.execute("SELECT version FROM p32_guide WHERE id='bags'").fetchone()[0]==2
+hotel.init(g.db)
+assert g.db.execute("SELECT version FROM p32_guide WHERE id='bags'").fetchone()[0]==2
 a=g.ask('几点之前有早餐？')
 assert a['sample'] and a['verified'] and a['answer']!=a['articles']['breakfast']['zh']
 a=g.ask('Can I wash a shirt?',lang='en',key='laundry',answer='Take your shirt to reception and check the cost and collection time.',evidence='drop off shirts and other clothes at reception')
@@ -57,6 +65,10 @@ assert not g.ask('我的房费包含早餐吗？',answer='当然，房费已包�
 assert g.ask('我的房费包含早餐吗？',answer='请查看预订确认单，确定房费是否包含早餐。')['verified']
 assert not g.ask('Is it included?',lang='en',answer='Breakfast is included.')['verified']
 assert not g.ask('可以寄存到明天吗？',key='bags',answer='可以在大堂前台隔夜寄存。')['verified']
+refused=g.ask('Can I check my suitcase?',lang='en',key='bags',answer='We can store it for the day after checkout.')
+assert refused['via']=='guide' and not refused['verified'] and not refused['answer'] and 'same day only' in refused['guide_answer']
+assert not g.ask('是否有停车位？',key='parking',answer='有现成的车位。')['verified']
+assert not g.ask('请替我问问停车费',key='parking',answer='我会联系前台。')['verified']
 retry=g.calls
 def repair():
     if g.calls==retry+2:

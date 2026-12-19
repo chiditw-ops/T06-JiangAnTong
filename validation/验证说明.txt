@@ -1,4 +1,13 @@
-4.2 后台与听写检查
+4.3 回归检查
+在项目副本先执行 python -B verify.py 核对摘要与五项服务重启后读取。
+python validation/30_ai.py　检查原话、标价、宣传用语和后台金额计算，使用合成的模型输出。
+python validation/31-test.py --ui　检查收益承诺、优先级、导入摘要与报告导出。可用 T06_TEST31_PORT 配置独立测试端口。
+python validation/32-test.py　检查双语手册、口语问题、转接主题、来源和跨会话回复。
+python validation/33-online.py　检查容量、原文对照、本人确认、离线重读和账号隔离。
+python validation/34-server.py　检查最少变更排班、单次替班、过期、并发和计时结算。
+python validation/34-ui.py　另检查员工、店长及接班人三个会话的邀请、撤回、拒绝、接受和排班显示。
+
+后台与听写检查
 
 python validation/operations_test.py　检查工单与权限、市集审核、并发处理和管理记录。
 python validation/admin_voice.py　模拟浏览器语音识别结果，在独立浏览器会话中验证前台提交与后台处理、语音填入和 42 组后台布局。需 Node.js 与 Playwright。

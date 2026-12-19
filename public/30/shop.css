@@ -191,3 +191,20 @@ dialog{padding:18px 16px 21px;border-radius:18px}dialog h2{font-size:20px}
 #templates{margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
 
 #moderation{padding:12px 15px;border-inline-start:3px solid #d98813;background:#d9881317;font-size:14px;line-height:1.75;overflow-wrap:anywhere}
+#proof,#sourceNote{font-size:14px;line-height:1.55;padding:14px 0 4px;overflow-wrap:anywhere}
+#proof{border-top:1px solid var(--rim);margin-top:20px}
+#proofTitle{font-size:18px;scroll-margin-block-start:16px}
+#proofHint{margin:8px 0;color:var(--good)}
+#proofHint.error,#liveProof .error{color:var(--red)}
+#pasteDlg:has(#proof:not([hidden])) #raw{min-height:78px;height:90px}
+#pasteDlg .actions>*{padding-inline:7px;white-space:normal}
+.proofRows>section{display:grid;gap:3px;padding:10px 0;border-top:1px solid var(--rim)}
+.proofRows header{display:flex;align-items:baseline;gap:5px;justify-content:space-between}
+.proofRows strong{color:var(--good);font-size:13px}
+.proofRows strong.error{color:var(--red)}
+.proofRows span{color:var(--sub);font-size:13px}
+.proofRows span,.proofRows p{white-space:pre-wrap;overflow-wrap:anywhere}
+#sourceNote{padding:8px 12px;border-radius:12px;background:var(--soft);margin-bottom:12px}
+#sourceNote summary{font-weight:650;color:var(--plum);cursor:pointer}
+#originalSpeech{font-size:13px;margin:10px auto;color:var(--sub);white-space:pre-wrap}
+@media(max-width:380px){#pasteDlg .actions{gap:5px}#pasteDlg .actions>*{font-size:13px}}

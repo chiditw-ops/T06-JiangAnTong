@@ -99,6 +99,24 @@ dialog>*+*{margin-top:16px}dialog h2{font-size:23px}dialog .box{white-space:pre-
 @media(max-width:570px){.identity{display:none}.actions .icontext{display:none}.actions button#info{width:40px;padding:0}.actions #restart .ico{display:none}.actions button{font-size:12px;padding:7px 10px}.actions{flex-wrap:nowrap}.subtitle{font-size:16px}}
 @media(max-width:380px){.modes:before{display:none}.actions #mailBox .ico{display:none}.actions button{padding-inline:8px}.cover{height:123px}.progress span{width:14px}.chip{padding:6px 8px}.row.talkactions button{padding-inline:12px}.actions #info{min-width:38px}.talkactions .ico{display:none}h2{font-size:22px}main{padding:12px}.row .fill{font-size:12px;padding-inline:10px}.intro h2{font-size:21px}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+#cardPlan{padding:9px 12px;border:1px solid var(--line);border-radius:16px;background:var(--canvas);font-variant-numeric:tabular-nums}
+#cardPlan .row,.draftActions{flex-wrap:wrap;gap:5px 9px}
+#cardPlan .fill{font-size:13px;padding:6px 11px;min-height:36px}
+#capacityBar{width:100%;height:6px;display:block;appearance:none;border:none;background:var(--line);border-radius:8px;overflow:hidden;margin:8px 0;accent-color:var(--accent)}
+#capacityBar::-webkit-progress-bar{background:var(--line)}#capacityBar::-webkit-progress-value{background:var(--accent)}
+#cardPlan[data-over=true] #capacityBar::-webkit-progress-value{background:var(--danger)}
+#cardPlan[data-over=true] :is(#cardBudget,#capacityHint){color:var(--danger)}
+#cardPlan[data-over=true] #shorten{color:var(--tint);background:var(--lilac);border-color:var(--accent)}
+.cardField label{display:block;font-weight:600;font-size:14px;margin-bottom:5px}
+.draftPair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.draftPair>div{padding:12px;background:var(--canvas);border-radius:12px;min-width:0}
+.draftPair>div:last-child{background:var(--lilac)}
+.draftPair b{font-size:13px;color:var(--tint)}.draftPair p{font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere;max-height:25vh;overflow-y:auto}
+.shortChoices{max-height:27vh;overflow:auto;border-bottom:1px solid var(--line)}
+.shortChoices label{padding:9px 4px;overflow-wrap:anywhere;border-top:1px solid var(--line)}
+.shortChoices label:has(input:checked){color:var(--tint);background:var(--lilac)}
+#result:has(.draftPair){background:transparent;padding:0;border:none}
+@media(max-width:450px){.draftPair{grid-template-columns:1fr}.draftPair p{max-height:17vh}#cardBudget{font-size:12px}.shortChoices{max-height:23vh}}
 </style>
 <link rel="stylesheet" href="/support.css">
 <script defer src="/support.js"></script>
@@ -213,14 +231,21 @@ function showCoach(el,mode){
    if(!send.isConnected||!dialog.open)return;
    if(typeof response.text!=="string"||!response.text.trim())throw Error("没有收到有效建议，请稍后再试。");
    message(status,"AI 建议仅供参考，请核对原意。","mini");
-   result.textContent=response.text;apply.hidden=result.hidden=false;
+   if(polish){
+     const proposed=src.slice(0,wasStart)+response.text+src.slice(wasEnd);
+     result.innerHTML=compareTexts(fragment,response.text);
+     if(plannedCapacity){
+      const q=quota(proposed),line=document.createElement("p");
+      line.className=q.over?"warn":"mini";line.textContent="采用后全文预计 "+q.label;result.append(line)
+     }
+    }else result.textContent=response.text;
+    apply.hidden=result.hidden=false;
    $("#adopt").onclick=()=>{
     if(!el.isConnected||el.value!==src)return hideDialog();
     if(polish){
      const next=src.slice(0,wasStart)+response.text+src.slice(wasEnd);
      if(next.length>el.maxLength)return message(status,"修改后超出字数上限，请先缩短原稿。","warn");
-     el.value=next;el.dispatchEvent(new Event("input"));hideDialog();el.focus();
-     $("#undoAI").hidden=false;$("#undoAI").onclick=()=>{if(el.value!==next&&!confirm("撤销 AI 建议，同时放弃之后的改动？"))return;el.value=src;el.dispatchEvent(new Event("input"));$("#undoAI").hidden=true}
+     hideDialog();revise(next,"AI 整理")
     }else{
      hideDialog();$("#followup").textContent="AI 陪写　"+response.text;$("#followup").hidden=false;el.focus();el.setSelectionRange(src.length,src.length)
     }
@@ -303,6 +328,108 @@ const prompts=[
 ["最后，想对那时的你说什么？","留个问题、一个约定，或者一句平时很少说的谢谢。","例如，你现在还喜欢拍天空吗？",["记得","谢谢你，","你还记得"],"你还记得那条沿江的小路吗？"]];
 let theme=0,answers=["","",""],draft="",original="",index=0,stamp=today,token=savedToken||location.hash.slice(1),state=token?"locked":"talk",usrbase=!savedToken&&location.protocol==="https:"?location.origin+location.pathname:"",demo=false,nfcAbort=null,artSeed=0;
 const enc=new TextEncoder(),dec=new TextDecoder(),by=s=>enc.encode(s),err=s=>{if($("#err"))$("#err").textContent=s},seed=()=>artSeed||[...draft].reduce((v,c)=>(v*31+c.codePointAt(0))>>>0,573);
+// Only the length of the current serialization is used. No draft is sent or sealed here.
+const estimateAddress="https://example.invalid/33/";
+let plannedCapacity="",priorEdit=null;
+function composed(){
+ return "亲爱的"+date10(stamp).slice(0,4)+"年的我，\n\n"+answers.map(a=>a.trim()).join("\n\n")+"\n\n"+stamp.replaceAll("-",".")+" 的我"
+}
+function estimateBytes(value,address=usrbase){
+ // M1 envelope has 16 salt bytes, 12 IV bytes and a 16-byte authentication tag.
+ const bytesTotal=by(JSON.stringify([stamp,theme,value])).length+16+12+16;
+ return ndef((trustedBase(address)||estimateAddress)+"#M1."+"A".repeat(Math.ceil(bytesTotal*4/3))).length;
+}
+function quota(value,address=usrbase,limit=Number(plannedCapacity)){
+ const size=estimateBytes(value,address),delta=limit-size;
+ const suffix=limit?(delta>=0?"，余 "+delta+" B":"，超出 "+(-delta)+" B"):"";
+ const label=(trustedBase(address)?"":"示例地址 · ")+size+" B"+suffix;
+ return {size,delta,label,over:limit>0&&delta<0};
+}
+function cardText(){return state==="talk"?composed():draft}
+function refreshMeter(){
+ const wrap=$("#cardPlan");if(!wrap)return;
+ const limit=Number(plannedCapacity),q=quota(cardText()),bar=$("#capacityBar");
+ $("#chooseCard").textContent=limit?"NFC · "+limit+" B":"选择 NFC 卡容量";
+ $("#cardBudget").textContent=limit?q.label:"可选 · 仅下载可跳过";
+ wrap.dataset.over=String(q.over);
+ bar.hidden=!limit;bar.max=limit||1;bar.value=Math.min(limit,q.size);
+ $("#shorten").hidden=state!=="edit"||!limit;
+ $("#capacityHint").hidden=!q.over;
+ $("#capacityHint").textContent=state==="talk"?"定稿时可挑选保留的句子。":state==="edit"?"可精简文字、换卡或保留完整离线版。":"这张卡容量不足。可回看全文精简，或只存离线版。";
+}
+function mountMeter(){
+ ui.firstElementChild.insertAdjacentHTML("afterend",'<div id="cardPlan"><div class="row"><button id="chooseCard" class="fill" aria-haspopup="dialog"></button><span class="mini" id="cardBudget" role="status"></span></div><progress hidden id="capacityBar" aria-label="预计占用卡片容量"></progress><div class="row"><span class="mini" id="capacityHint" hidden></span><button id="shorten" class="fill" hidden>预览精简</button></div></div>');
+ $("#chooseCard").onclick=chooseCard;$("#shorten").onclick=shorten;
+ refreshMeter();
+}
+function chooseCard(){
+ pop("写卡前先量一量",'<p class="hint">请按读卡工具显示的可用 NDEF 字节数填写。以下数字只用于试算。</p>'+
+ '<div class="inline">'+[144,504,888].map(n=>'<button class="chip" data-size="'+n+'">'+n+' B</button>').join("")+'</div>'+
+ '<div class="cardField"><label for="planLimit">卡片可用容量（B）</label><input type="number" min="1" max="65535" step="1" inputmode="numeric" id="planLimit" placeholder="1 至 65535"></div>'+
+ '<div class="cardField"><label for="planAddress">时间胶囊的 HTTPS 地址（可留空）</label><input id="planAddress" type="url" maxlength="1000" autocomplete="off" spellcheck="false" placeholder="留空使用示例地址估算"></div>'+
+ '<p id="planNote" role="status"></p><p class="mini">包含称呼、落款与当前文字。无需联网，示例地址不用于写卡。请用已部署且核实的地址复核。</p>'+
+ '<button id="noCard" class="fill">暂不写卡</button>',"按此容量估算",()=>{
+  plannedCapacity=String(limit.valueAsNumber);usrbase=trustedBase(url.value.trim());hideDialog();refreshMeter()
+ });
+ const limit=$("#planLimit"),url=$("#planAddress"),note=$("#planNote");
+ limit.value=plannedCapacity;url.value=usrbase;
+ const update=()=>{
+  const badURL=url.value.trim()&&!trustedBase(url.value.trim()),badLimit=!limit.value||!limit.validity.valid;
+  const q=quota(cardText(),url.value.trim(),badLimit?0:limit.valueAsNumber);
+  $("#confirm").disabled=Boolean(badLimit||badURL);
+  message(note,badURL?"请使用可信的 HTTPS 网址，不含账号、问号或 #。":badLimit?"请输入有效容量。当前预计 "+q.label:"预计 "+q.label,q.over||badURL||(badLimit&&limit.value)?"warn":"mini")
+ };
+ limit.oninput=url.oninput=update;update();
+ dialog.querySelectorAll("[data-size]").forEach(b=>b.onclick=()=>{limit.value=b.dataset.size;update()});
+ $("#noCard").onclick=()=>{plannedCapacity="";hideDialog();refreshMeter()};
+}
+function compareTexts(before,after){
+ return '<div class="draftPair"><div><b>修改前</b><p>'+quote(before)+'</p></div><div><b>修改后</b><p>'+quote(after)+'</p></div></div>'
+}
+function revise(next,label){
+ if(next===draft)return;
+ priorEdit={before:draft,after:next,label};draft=next;edit();$("#draft").focus({preventScroll:true})
+}
+function shorten(){
+ const src=draft;
+ if(!src.trim())return err("请先写好信。");
+ const lines=src.split(/\n+/).map(v=>v.trim()).filter(Boolean),pieces=[];
+ lines.forEach((line,i)=>{
+  const edge=(i===0&&line==="亲爱的"+date10(stamp).slice(0,4)+"年的我，")||(i===lines.length-1&&line===stamp.replaceAll("-",".")+" 的我");
+  const sentences=line.match(/[^。！？!?…]+[。！？!?…]*[”’」』]*|[。！？!?…]+/gu)||[line];
+  sentences.forEach(text=>pieces.push({line:i,text,edge}))
+ });
+ const enabled=new Set(),summary=()=>{
+  let prev=-1,out="";
+  for(const [i,p] of pieces.entries())if(enabled.has(i)){
+   out+=(prev<0||prev===p.line?"":"\n\n")+p.text;prev=p.line
+  }
+  return out;
+ };
+ // Keep whole sentences only. Prefer one original sentence per paragraph, then fill remaining space.
+ const linesUsed=new Set(),kept=new Set();
+ for(const pass of [0,1,2])pieces.forEach((p,i)=>{
+  if(enabled.has(i)||kept.has(p.text)||(pass===1?!p.edge:!!p.edge)||(pass===0&&linesUsed.has(p.line)))return;
+  enabled.add(i);const value=summary();
+  if(quota(value).over||value.length>660)enabled.delete(i);
+  else{linesUsed.add(p.line);kept.add(p.text)}
+ });
+ const view=()=>{const value=summary(),q=quota(value);
+  $("#shortDraft").textContent=value||"请勾选要保留的整句，或返回手动缩短。";
+  const valid=value.trim()&&pieces.some((p,i)=>enabled.has(i)&&!p.edge);
+  const blocked=!valid||value.length>660||q.over;
+  $("#confirm").disabled=Boolean(blocked||value===src);
+  message($("#shortQuota"),!valid?"至少保留一句正文。空间太小时可手动精简、换卡或只下载。":value.length>660?"超过 660 字符，请再精简。":q.label+" · 原稿 "+estimateBytes(src)+" B",blocked?"warn":"success");
+ };
+ pop("选出最想留下的话",'<p class="hint">只在本机选取整句，不改字。请核对语意，未采纳前原稿不变。</p><div class="shortChoices">'+pieces.map((p,i)=>'<label class="check"><input type="checkbox" data-part="'+i+'" '+(enabled.has(i)?"checked":"")+'><span>'+quote(p.text)+'</span></label>').join("")+'</div>'+
+ '<div class="draftPair"><div><b>当前原稿</b><p>'+quote(src)+'</p></div><div><b>精简预览</b><p id="shortDraft"></p></div></div><p id="shortQuota" role="status"></p><button class="fill" id="keepFull">保留原稿</button>',"采用精简稿",()=>{
+  const next=summary();if(draft!==src||!next.trim()||next.length>660||quota(next).over)return;
+  hideDialog();revise(next,"精简")
+ });
+ $("#keepFull").onclick=hideDialog;
+ dialog.querySelectorAll("[data-part]").forEach(el=>el.onchange=()=>{const i=Number(el.dataset.part);if(el.checked)enabled.add(i);else enabled.delete(i);view()});view()
+}
+
 function hideDialog(){if(dialog.open)dialog.close();dialog.replaceChildren()}
 dialog.addEventListener("close",()=>{if(!dialog.open)dialog.replaceChildren()});
 function hideHash(){if(location.hash)try{history.replaceState(null,"",location.pathname+location.search)}catch{}}
@@ -321,7 +448,7 @@ if(!online&&matchMedia("(prefers-color-scheme:dark)").matches)document.documentE
 $("#info").innerHTML=icon('lock')+'<span class="icontext">隐私说明</span>';
 
 $("#info").onclick=()=>pop("信件由你掌握",'<p>草稿只在当前页面，关闭或刷新会丢失。不会自动投递、公开或保存。约定的重读日不限制提前解锁。</p>'+(online?'<p>AI 陪写需要单独选择片段及确认发送。外部 AI 服务可能处理或保留片段，请删去所有私人信息。你也可以全程自行写信。</p><p>选择存入信箱并确认后，会在服务器保存密文、编号、归属与保存时间。可在「我的信箱」删除。访客信箱不能跨设备。</p>':'<p>离线文件只在本机运行，未连接写作助手或在线信箱。</p>')+'<p>正文、日期和配图选择在本机加密。口令不会上传，遗失无法重置。密文与口令应分别保管。向他人同时提供二者会让对方也能打开信件。</p>');
-function reset(){if(nfcAbort)nfcAbort.abort();hideDialog();answers=["","",""];draft=original=token="";theme=index=artSeed=0;stamp=today;demo=false;hideHash();talk(0)}
+function reset(){priorEdit=null;plannedCapacity="";if(nfcAbort)nfcAbort.abort();hideDialog();answers=["","",""];draft=original=token="";theme=index=artSeed=0;stamp=today;demo=false;hideHash();talk(0)}
 function openToken(){
  pop("打开旧信",'<p>粘贴加密链接或密文。也可以直接双击已下载的加密信件。</p><textarea id="paste" rows="3" aria-label="加密链接或密文" placeholder="粘贴到这里" maxlength="18000"></textarea><p class="error" id="warn"></p>',"到解锁页",()=>{const v=$("#paste").value.trim().split("#").pop();if(!validToken(v))return $("#warn").textContent="请检查密文是否完整。";dialog.close();token=v;answers=["","",""];draft=original="";lock()});
 
@@ -368,25 +495,34 @@ function talk(i){
   $("#sample").insertAdjacentElement("afterend",aid);
   const box=document.createElement("div");box.id="followup";box.className="box";box.hidden=true;$(".well").after(box);
  }
- const el=$("#answer"),sync=()=>{answers[i]=el.value;$("#count").textContent=el.value.length+" / 128";err("")};sync();el.oninput=sync;
+ mountMeter();
+ const el=$("#answer"),sync=()=>{answers[i]=el.value;refreshMeter();$("#count").textContent=el.value.length+" / 128";err("")};sync();el.oninput=sync;
  $("#sample").onclick=()=>{if(el.value.trim()&&!confirm("用示例替换这一句？"))return;el.value=sample;demo=true;sync()};
  document.querySelectorAll(".chip").forEach(b=>b.onclick=()=>{const word=opts[b.dataset.n];if(el.value.length+word.length>128)return err("剩余字数不足，原句已保留。请先缩短内容。");el.setRangeText(word,el.selectionStart,el.selectionStart,"end");el.focus();sync()});
  if(i)$("#back").onclick=()=>talk(i-1);
  $("#next").onclick=()=>{if(!el.value.trim()){err("请留下一句话，也可以先填入示例。");el.focus();return}if(i<2)return talk(i+1);
- const full="亲爱的"+date10(stamp).slice(0,4)+"年的我，\n\n"+answers.map(a=>a.trim()).join("\n\n")+"\n\n"+stamp.replaceAll("-",".")+" 的我";
+ const full=composed();
  if(draft&&draft!==original&&full!==original&&!confirm("按新的三段回答重新整理？之前对信件的手动修改将被替换。"))return;
- if(full!==original)draft=original=full;edit()};
+ if(full!==original){priorEdit=null;draft=original=full}edit()};
 }
 function edit(){
- page("edit",step("04 &nbsp; / &nbsp; 定稿",4)+'<h2>读一遍，像你说的话吗？</h2><p class="hint">保留你的三句原话，加上称呼和落款。可以直接改写，或换一幅配图。'+(demo?"示例内容请自行核对。":"")+'</p><textarea id="draft" class="paper" rows="10" maxlength="660" autocomplete="off" spellcheck="false" aria-label="修改信件"></textarea><div class="row"><button class="fill" id="orig">查看三句原文</button><span class="mini" id="length"></span></div><div class="row talkactions"><button class="secondary" id="back">重聊</button><button class="primary" id="next">设置信件口令'+icon("arrow")+'</button></div>');
+ page("edit",step("04 &nbsp; / &nbsp; 定稿",4)+'<h2>读一遍，像你说的话吗？</h2><p class="hint">保留你的三句原话，加上称呼和落款。可以直接改写，或换一幅配图。'+(demo?"示例内容请自行核对。":"")+'</p><textarea id="draft" class="paper" rows="10" maxlength="660" autocomplete="off" spellcheck="false" aria-label="修改信件"></textarea><div class="row draftActions"><button class="fill" id="orig">原稿对照</button><span class="mini" id="length"></span></div><div class="row talkactions"><button class="secondary" id="back">重聊</button><button class="primary" id="next">设置信件口令'+icon("arrow")+'</button></div>');
 
  if(online){
   const adjust=document.createElement("button");adjust.id="polish";adjust.className="ai";adjust.innerHTML=icon("orb")+"AI 整理片段";adjust.onclick=()=>showCoach($("#draft"),"polish");
-  const undo=document.createElement("button");undo.id="undoAI";undo.className="fill";undo.textContent="撤销建议";undo.hidden=true;
-  $("#orig").before(adjust,undo);
+  $("#orig").before(adjust);
  }
- const el=$("#draft");el.value=draft;el.oninput=()=>{draft=el.value;$("#length").textContent=draft.length+" / 660"};el.oninput();
- $("#orig").onclick=()=>pop("你写下的三句话",answers.map(a=>'<p class="box">'+quote(a)+'</p>').join(""),"恢复整理后的原稿",()=>{dialog.close();draft=original;edit()});
+ mountMeter();
+ if(priorEdit){
+  const undo=document.createElement("button");undo.id="undoAI";undo.className="fill";undo.textContent="撤销"+priorEdit.label;
+  $("#orig").after(undo);
+  undo.onclick=()=>{if(draft!==priorEdit.after&&!confirm("撤销时也会放弃之后的手动修改，是否继续？"))return;draft=priorEdit.before;priorEdit=null;edit()}
+ }
+ const el=$("#draft");el.value=draft;el.oninput=()=>{draft=el.value;refreshMeter();$("#length").textContent=draft.length+" / 660"};el.oninput();
+ $("#orig").onclick=()=>{
+  pop("原稿与当前定稿",compareTexts(original,draft)+'<button id="stay" class="fill">保留当前稿</button>',"恢复三句原稿",()=>{hideDialog();revise(original,"恢复")});
+  $("#stay").onclick=hideDialog
+ };
  $("#back").onclick=()=>talk(0);
  $("#next").onclick=()=>{if(!draft.trim())return err("请先写好信。");seal()};
 }
@@ -427,18 +563,18 @@ function pwSetup(fn){
 }
 function seal(){
  page("seal",step("05 &nbsp; / &nbsp; 封存",5)+'<h2>把这封信留给未来。</h2><div class="box"><div class="row"><span>约定重读日</span><b>'+date10(stamp)+'</b></div><div class="row"><span>'+themes[theme][0]+' · '+draft.length+' 字符</span><button id="review" class="fill">'+icon("edit")+'回看全文</button></div></div><p class="hint">设一个独有的长口令，至少 8 位。请单独记好，遗失无法重置。知道口令且拿到卡片的人可提前拆信。</p>'+password+'<input id="again" autocomplete="new-password" type="password" placeholder="再次输入口令" aria-label="再次输入口令" maxlength="256"><label class="check"><input id="consent" type="checkbox">我已核对内容，确认由本人加密封存，不公开。</label><button class="primary" id="submit">'+icon("lock")+'确认并加密</button>');
- $("#review").onclick=edit;
+ mountMeter();$("#review").onclick=edit;
  pwSetup(async(p,btn)=>{
  if([...p.trim()].length<8)return err("请设置至少 8 位的口令。");
  if(p!==$("#again").value)return err("两次口令不同，请重新输入。");
  if(!$("#consent").checked)return err("请先勾选本人确认。");
  const v=await encrypt(p);if(!btn.isConnected)return;
  if(!$("#consent").checked||$("#pass").value!==p||$("#again").value!==p)return err("确认状态或口令已变化，请核对后重新封存。");
- token=v;unsavedEnvelope=true;answers=["","",""];original="";done();
+ priorEdit=null;token=v;unsavedEnvelope=true;answers=["","",""];original="";done();
  });
 }
 function lock(){
- hideDialog();demo=false;theme=artSeed=0;draft=original="";answers=["","",""];stamp=today;hideHash();
+ priorEdit=null;hideDialog();demo=false;theme=artSeed=0;draft=original="";answers=["","",""];stamp=today;hideHash();
  page("locked",'<div class="eyebrow">PRIVATE &nbsp; / &nbsp; 私人信件</div><h2>这里有一封信，等你来拆。</h2><p class="hint">输入封存时设置的口令，仅在本机解密。打不开时请核对口令和原始链接。</p>'+password+'<button class="primary" id="submit">'+icon("lock")+'解锁信件</button><button id="another" class="fill">粘贴其他密文</button>');
  $(".timeline").innerHTML="PRIVATE LETTER";
  $("#another").onclick=openToken;
@@ -517,19 +653,19 @@ function done(){
  $("#save").onclick=backup;$("#test").onclick=()=>{nfcAbort?.abort();lock()};
  $("#how").onclick=()=>pop("如何把信写进卡里？",'<p>1　把服务部署到你控制的 HTTPS 网站，填入时间胶囊地址。用另一部手机确认能直接打开写信页。不要填写陌生网址，也不要上传私人备份。</p><p>2　用读卡工具查可用 NDEF 容量，留出格式开销。确认使用自己的空白卡。支持 Web NFC 的手机可直接写入，也可在可信工具中写入复制的 URL，或导入 NDEF 文件。</p><p>3　写完后点「核验卡片中的链接」，重新碰卡或粘贴读卡工具读出的网址。比对只在本机进行。最后用另一部手机碰卡打开并解锁。口令不写入卡片。请始终保留离线备份。</p>');
  const base=$("#base"),msg=$("#nfcmsg"),nt=$("#notice"),write=$("#write"),binary=$("#binary"),copy=$("#copy"),capacity=$("#capacity"),device=$("#device"),verify=$("#verify"),cancel=$("#cancelNfc");
- base.value=usrbase;
+ base.value=trustedBase(usrbase);capacity.value=plannedCapacity;
  const direct=window.isSecureContext&&window.top===window.self&&typeof window.NDEFReader==="function",canScan=direct&&typeof window.NDEFReader.prototype?.scan==="function";
  device.dataset.direct=direct?"yes":"no";
  device.textContent=direct?"浏览器提供写卡接口。请打开手机 NFC，使用自己的空白卡。":window.top!==window.self?"嵌入页面内可导出链接。手机直接读写请单独打开已部署的 HTTPS 页面。":"当前浏览器无法直接写卡。可复制链接交给写卡工具，或导出 NDEF。";
  let link="",busy=false;
  function update(){
-  usrbase=trustedBase(base.value.trim());link=usrbase?usrbase+"#"+token:"";
+  plannedCapacity=capacity.validity.valid?capacity.value:"";usrbase=trustedBase(base.value.trim());link=usrbase?usrbase+"#"+token:"";
   const size=link?ndef(link).length:0,limit=capacity.valueAsNumber,known=capacity.validity.valid&&Number.isInteger(limit),fits=known&&size<=limit;
   copy.disabled=binary.disabled=!link||busy||(!fits&&(capacity.value!==""||capacity.validity.badInput));
   write.disabled=!link||!fits||!direct||busy;write.hidden=!direct;verify.disabled=!link||busy;cancel.hidden=!busy;
   base.disabled=capacity.disabled=busy;
   msg.dataset.limit=!link?"":fits?"fit":known?"over":"unknown";
-  msg.textContent=link?"网址 "+by(link).length+" B · NDEF 记录 "+size+" B。"+(fits?"预计可写，余量 "+(limit-size)+" B。":known?"超出 "+(size-limit)+" B，换大容量卡或缩短信件。":"请填写读卡工具显示的可用容量（1–65535 B）。"):"请填已核实的 HTTPS 网址，不含账号、问号或 #。页面不联网检查。";
+  msg.textContent=link?"网址 "+by(link).length+" B · NDEF 记录 "+size+" B。"+(fits?"容量足够，余 "+(limit-size)+" B。"+(direct?"还需贴卡写入并核验。":"本设备只能导出。"):known?"超出 "+(size-limit)+" B，换大容量卡或缩短信件。":"请填写读卡工具显示的可用容量（1–65535 B）。"):"请填已核实的 HTTPS 网址，不含账号、问号或 #。页面不联网检查。";
   nt.textContent="";nt.dataset.good="";
  }
  base.oninput=capacity.oninput=update;update();

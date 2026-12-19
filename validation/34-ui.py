@@ -14,6 +14,13 @@ def main():
         pw=secrets.token_urlsafe(18)
         os.environ.update(T06_NO_AI='1',T06_DATA_DIR=temp,T06_PUBLIC_URL='',T06_PORT=str(port),T06_ADMIN_PASSWORD=pw)
         import server
+        # Keep the browser test inside Monday's opening shift. Real elapsed
+        # seconds advance normally, independent of the tester's local timezone.
+        from datetime import datetime
+        cafe=server.APPS['34']
+        monday=int(datetime(2026,12,14,8,30,tzinfo=cafe.ZONE).timestamp()*1000)
+        start=time.monotonic()
+        cafe.now=lambda:monday+int((time.monotonic()-start)*1000)
         server.Provider=lambda: SimpleNamespace(token=True,complete=lambda uid,ip,sys_,user:'交接前确认画面，接班后请使用双向通话。')
         server.init()
         config=uvicorn.Config(server.app,host='127.0.0.1',port=port,access_log=False,log_level='warning')

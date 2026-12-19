@@ -18,6 +18,48 @@ if(!/^http:\/\/127\.0\.0\.1:\d+\/33\/$/.test(base||'')||process.env.T06_NO_AI!==
  await signin(other,'login');await other.click('#mailBox');await other.click('.openMail');await other.fill('#pass',pwd+'-separate');await other.click('#submit');await other.waitForSelector('.letter');assert((await other.textContent('.letter')).includes(letter));await snap(other,'recover');
  await other.click('#relock');await other.click('#mailBox');await other.click('.removeMail');await other.click('#confirm');await other.waitForFunction(()=>document.querySelector('#boxState')?.textContent.includes('空的'))
  await p.click('#mailBox');await p.waitForFunction(()=>document.querySelector('#boxState')?.textContent.includes('空的'))
+  // Quota, short version and reversible suggestions: no real card, address or model.
+ const v=stranger,sampleURL='https://example.invalid/33/';
+ v.setDefaultTimeout(12000);
+ await v.goto(base);await v.evaluate(()=>T06.setTheme('dark'));await v.waitForSelector('#chooseCard');
+ const fits=async()=>assert(await v.evaluate(()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('dialog[open]')].every(d=>d.scrollWidth<=d.clientWidth+1)));
+ await fits();await v.click('#chooseCard');await v.click('[data-size="504"]');await fits();
+ await v.fill('#planAddress','http://example.invalid/33/');assert(await v.isDisabled('#confirm'));
+ await v.fill('#planAddress',sampleURL);await v.click('#confirm');
+ const before=await v.textContent('#cardBudget');
+ const sentences=['黄昏后吹过田野的风提醒我停下来看看沿途的风景。','愿你十年后还记得那一班早航的渡轮。','别忘了曾经一起栽种的那棵小树。'];
+ for(const phrase of sentences){await v.fill('#answer',phrase.repeat(4));await v.click('#next')}
+ assert.notEqual(await v.textContent('#cardBudget'),before);assert.match(await v.textContent('#cardBudget'),/超出/);
+ const full=await v.inputValue('#draft');await v.click('#shorten');await fits();const short=await v.textContent('#shortDraft');
+ assert(short.length<full.length&&sentences.every(x=>short.includes(x)));await v.click('#keepFull');assert.equal(await v.inputValue('#draft'),full);
+ await v.click('#shorten');await v.click('#confirm');assert.equal(await v.inputValue('#draft'),short);
+ assert.match(await v.textContent('#cardBudget'),/余/);await v.click('#undoAI');assert.equal(await v.inputValue('#draft'),full);
+ await v.click('#shorten');await v.click('#confirm');await v.click('#orig');await v.click('#confirm');assert.equal(await v.inputValue('#draft'),full);
+ await v.click('#undoAI');assert.equal(await v.inputValue('#draft'),short);
+ const excerpt=sentences[2],suggestion='请记得那棵一同栽下的小树。';let modelRequests=[];
+ await v.route('**/api/33/coach',r=>{modelRequests.push(r.request().postDataJSON());return r.fulfill({json:{text:suggestion}})});
+ await v.click('#polish');await v.getByRole('button',{name:excerpt,exact:true}).click();assert(await v.isDisabled('#sendAI'));assert.equal(modelRequests.length,0);
+ await v.check('#approve');await v.click('#sendAI');await v.waitForSelector('#adopt');
+ assert.deepEqual(modelRequests,[{fragment:excerpt,mode:'polish',consent:true}]);assert.equal(await v.inputValue('#draft'),short);
+ const comparison=await v.textContent('#result');assert(comparison.includes(excerpt)&&comparison.includes(suggestion));await fits();
+ await v.click('#adopt');assert.equal(await v.inputValue('#draft'),short.replace(excerpt,suggestion));await v.click('#undoAI');assert.equal(await v.inputValue('#draft'),short);
+ const revised=short+'\n☕ “愿望” ✨';await v.fill('#draft',revised);await v.click('#next');
+ const estimated=parseInt(await v.textContent('#cardBudget'));assert(estimated<=504);
+ await v.fill('#pass',pwd+'-separate');await v.fill('#again',pwd+'-separate');await v.click('#submit');assert.match(await v.textContent('#err'),/本人确认/);
+ await v.check('#consent');await v.click('#submit');await v.waitForSelector('#save');await fits();
+ assert.equal(await v.inputValue('#base'),sampleURL);assert.equal(await v.inputValue('#capacity'),'504');
+ await v.fill('#capacity',String(estimated-1));assert(await v.isDisabled('#binary'));
+ await v.fill('#capacity',String(estimated));const [record]=await Promise.all([v.waitForEvent('download'),v.click('#binary')]);
+ assert.equal(fs.statSync(await record.path()).size,estimated);
+ const [file]=await Promise.all([v.waitForEvent('download'),v.click('#save')]);
+ const offline=await b.newPage();await offline.context().setOffline(true);
+ const temp=fs.mkdtempSync(path.join(require('node:os').tmpdir(),'t06-33-')),f=path.join(temp,'letter.html');
+ try{
+  await file.saveAs(f);await offline.goto(require('node:url').pathToFileURL(f).href);
+  await offline.fill('#pass',pwd+'-separate');await offline.click('#submit');await offline.waitForSelector('.letter');
+  assert.equal(await offline.textContent('.letter'),revised);
+ }finally{await offline.close();if(fs.existsSync(f))fs.unlinkSync(f);fs.rmdirSync(temp)}
+ console.log('PASS 320px dark, exact NDEF estimate and 1B boundary, whole sentences, restore, selected-fragment consent and AI preview (stub), offline reread.',estimated,'B');
  const old=process.env.OLD33;
  if(old){
   const sample=fs.readFileSync(path.join(old,'03-加密示例信.html')),pass=fs.readFileSync(path.join(old,'04-仅供示例的口令.txt'),'utf8').trim().split('\n').at(-1).trim();

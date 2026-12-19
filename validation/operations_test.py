@@ -99,6 +99,52 @@ class Desk(unittest.TestCase):
         self.assertEqual(self.call(self.admin, "tickets")["total"], 0)
         self.assertEqual(self.call(self.visitor, "mine", area="31")["tickets"], [])
 
+    def test_legacy_review_before_restore(self):
+        shop = self.feature(app30, self.owner, "save", **SHOP)["shop"]
+        sid = shop["id"]
+        self.call(self.admin, "moderate", id=sid, rev=1, blocked=True, reason="核对宣传用语")
+        with self.db:
+            self.db.execute("UPDATE p30_stores SET name=? WHERE sid=?", ("全城无人能比的咖啡",sid))
+        with self.assertRaises(ValueError):
+            self.call(self.admin, "moderate", id=sid, rev=2, blocked=False)
+        self.assertEqual(self.call(self.admin, "summary")["blocked"],1)
+        with self.assertRaises(PermissionError):
+            self.feature(app30, self.visitor, "view", id=sid)
+
+    def test_search_legacy_report(self):
+        import portal, json
+        doc = self.feature(app31, self.owner, "save", answers=app31.SAMPLES[0],issue="门店盘点不准")
+        rid = doc["id"]
+        body = json.loads(self.db.execute("SELECT body FROM p31_reports WHERE id=?", (rid,)).fetchone()[0])
+        body["issue"] = "排班冲突，上线后每月可多挣五千"
+        with self.db:
+            self.db.execute("UPDATE p31_reports SET body=? WHERE id=?", (json.dumps(body),rid))
+        self.assertFalse(portal.lookup(self.owner, "多挣五千")['personal'])
+        self.assertTrue(portal.lookup(self.owner, "我的报告")['personal'])
+        self.assertFalse(portal.lookup(self.visitor, "我的报告")['personal'])
+
+    def test_swap_summary_and_audit(self):
+        first = self.call(self.admin, "summary")
+        self.assertEqual((first["scheduled"],first["readySlots"],first["swapPending"]), (28,0,0))
+        with self.db as db:
+            db.execute("UPDATE p34_people SET uid=? WHERE id=8",(self.owner.uid,))
+            db.execute("INSERT INTO p34_training(uid,stage,passed) VALUES(?,3,?)",(self.owner.uid,app34.now()))
+        state = self.feature(app34, self.admin, "state")
+        before = self.call(self.admin,"summary")
+        self.assertEqual(before["readyPeople"],1)
+        invite = self.feature(app34,self.admin,"swapInvite",slot=3,target=8,version=state["version"],shiftAt=state["shiftAt"][3])
+        self.assertEqual(self.call(self.admin,"summary")["swapPending"],1)
+        self.feature(app34,self.admin,"swapWithdraw",id=invite["swapId"],version=invite["version"])
+        self.assertEqual(self.call(self.admin,"summary")["swapPending"],0)
+        rows=self.db.execute("SELECT target FROM desk_audit ORDER BY id").fetchall()
+        self.assertEqual([r[0] for r in rows],["替班邀请 #"+str(invite["swapId"])]*2)
+        state=self.feature(app34,self.admin,"state")
+        invite=self.feature(app34,self.admin,"swapInvite",slot=3,target=8,version=state["version"],shiftAt=state["shiftAt"][3])
+        self.feature(app34,self.owner,"swapAccept",id=invite["swapId"],version=invite["version"])
+        after=self.call(self.admin,"summary")
+        self.assertEqual(after["swapPending"],0)
+        self.assertEqual(after["readySlots"],before["readySlots"]+1)
+
     def test_market(self):
         store = self.feature(app30, self.owner, "save", **SHOP)["shop"]
         sid = store["id"]
