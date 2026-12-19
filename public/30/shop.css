@@ -220,3 +220,9 @@ dialog{padding:18px 16px 21px;border-radius:18px}dialog h2{font-size:20px}
 #sourceNote summary{font-weight:650;color:var(--plum);cursor:pointer}
 #originalSpeech{font-size:13px;margin:10px auto;color:var(--sub);white-space:pre-wrap}
 @media(max-width:380px){#pasteDlg .actions{gap:5px}#pasteDlg .actions>*{font-size:13px}}
+
+.brand>.jat-symbol{--jat-size:50px}
+@media(max-width:870px){.brand>.jat-symbol{--jat-size:38px}}
+@media(max-width:360px){.brand>.jat-symbol{--jat-size:33px}}
+body.guest .coverText #category{display:flex;gap:6px;align-items:center}
+body.guest .coverText #category::before{content:'';width:27px;height:27px;background:url('/img/project-30.webp') center/contain no-repeat;flex-shrink:0}

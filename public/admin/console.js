@@ -11,7 +11,7 @@ const meta = {
  34:['咖啡排班','M3 8h14v7a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5ZM17 9h2a3 3 0 0 1 0 6h-2M7 2v3m5-3v3'],
  audit:['操作记录','M4 6v5H0M3 11a9 9 0 1 1 2 7M12 7v6l3 2']
 }
-const icon = id => '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+meta[id][1]+'"/></svg>'
+const icon = id => T06.projectIcon(id) || '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+meta[id][1]+'"/></svg>'
 const safe = value => String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))
 const stamp = value => new Date(value).toLocaleString('zh-CN',{month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false,timeZone:'Asia/Shanghai'})
 const fmt = num => Number(num).toLocaleString('zh-CN')
@@ -51,7 +51,7 @@ function overview(s,d) {
  const tasks=[['31','企业咨询',s.open31],['32','住客请求',s.hotelOpen],['33','胶囊工具求助',s.open33],['34','工时审批',s.pending]].sort((a,b)=>b[2]-a[2])
  const metrics=kpi('待回复',n,'#'+tasks.find(t=>t[0]!=='34')[0],'咨询、住客及工具支持')+kpi('营业中店铺',s.active,'#30','共 '+fmt(s.stores)+' 家 · 暂停 '+fmt(s.blocked)+' 家')+kpi('值班计时中',s.working,'#34','已认领 '+fmt(s.linked)+' / '+fmt(s.people)+' 个岗位')+kpi('待核工时',s.pending,'/34/?manage=1#hours','前往核对工时单 ↗')
  const todo=tasks.map(([i,t,c])=>link('#'+i,'<span class="stamp">'+icon(i)+'</span><b>'+t+'</b><span class="count '+(c?'hot':'')+'">'+(c?fmt(c)+' 项待处理':'暂无待办')+'</span><i>›</i>','task')).join('')
- const shortcut=(i,txt)=>link('#'+i,'<span>'+meta[i][0]+'</span><b>'+txt+'</b><i>›</i>','quick')
+ const shortcut=(i,txt)=>link('#'+i,icon(i)+'<span>'+meta[i][0]+'</span><b>'+txt+'</b><i>›</i>','quick')
  const countLinks=shortcut('31',fmt(s.reports)+' 份诊断记录')+shortcut('33',fmt(s.letters)+' 封已存密信')+shortcut('34',fmt(s.readySlots)+' / '+fmt(s.slots)+' 班具备上岗资格')
  return '<div class="metrics">'+metrics+'</div><div class="cols"><section class="panel"><h3>待办事项</h3>'+todo+'</section><section class="panel"><h3>服务概况</h3>'+countLinks+'<p>诊断记录含草稿。后台仅统计报告与密信数量，不显示正文。</p></section></div>'+
  '<section class="panel"><div class="split"><h3>最近操作</h3>'+link('#audit','查看全部 ›')+'</div>'+(history(d.logs)||'<p class="quiet">暂无操作记录。处理工单、管理店铺或调整班次后，这里会显示操作时间和经办人。</p>')+'</section>'
@@ -137,7 +137,7 @@ function route(){
  $('toast').hidden=true
  section=order.includes(location.hash.slice(1))?location.hash.slice(1):'overview'
  filter={q:'',state:section==='30'?'all':'open',offset:0}
- $('title').textContent=meta[section][0];document.title=meta[section][0]+' · 江岸通管理后台'
+ $('title').innerHTML=T06.projectIcon(section);$('title').append(meta[section][0]);document.title=meta[section][0]+' · 江岸通管理后台'
  $('view').replaceChildren();$('warn').hidden=true;updated=null
  $('rail').querySelector('[href="#'+section+'"]').scrollIntoView({block:'nearest',inline:'nearest'})
  window.scrollTo(0,0);load()

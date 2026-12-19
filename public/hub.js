@@ -13,18 +13,15 @@ document.head.append(dictation)
 const shadow=(root||document.createElement('div')).attachShadow({mode:'open'}),q=s=>shadow.querySelector(s)
 const brand='<svg viewBox="0 0 43 39" width="43" height="39" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#9847fc"/><stop offset="1" stop-color="#4b03c0"/></linearGradient></defs><path fill="url(#g)" d="M1 21C8 18 12 7 18 3Q24-1 31 4L25 11Q21 8 18 14L11 24Q8 28 1 26Z"/><path fill="url(#g)" d="M2 31Q11 33 16 26L25 13Q34 2 42 10L41 17Q37 13 33 19L24 32Q17 42 2 36Z"/><circle fill="#12baa3" cx="36.4" cy="30.2" r="5.3"/></svg>'
 // Reuse one set of six links at both breakpoints, preserving route and accessible names.
-const services=[
- ['首页','<path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/>'],
- ['市集','<path d="M3 10v10h18V10M2 9l2-6h16l2 6a3.3 3.3 0 0 1-6.65 0 3.35 3.35 0 0 1-6.7 0A3.3 3.3 0 0 1 2 9ZM9 20v-5h6v5"/>'],
- ['诊断','<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 16v-3m4 3V8m4 8v-5"/>'],
- ['住客','<path d="M3 20V5m0 12h18v3m-18-7h18v4m-10-4V8h7a3 3 0 0 1 3 3v2"/><circle cx="7" cy="9" r="1.8"/>'],
- ['胶囊','<rect x="2" y="5" width="20" height="14" rx="3"/><path d="m3 7 9 6 9-6"/>'],
- ['排班','<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18m-12 5 2 2 4-4"/>']
-]
-const serviceLinks=services.map(([short,path],i)=>{
+const services=['首页','市集','诊断','住客','胶囊','排班']
+function projectIcon(id){
+ if(!/^(home|3[0-4])$/.test(String(id)))return ''
+ return '<img class="jat-symbol" src="/img/project-'+id+'.webp" alt="" width="40" height="40" aria-hidden="true" draggable="false">'
+}
+const serviceLinks=services.map((short,i)=>{
  const name=i?titles[i-1]:'首页',href=i?'/'+(i+29)+'/':'/'
  const selected=i?current===i+29:!area
- return '<a href="'+href+'" aria-label="'+name+'"'+(selected?' aria-current="page"':'')+'>'+icon(path)+'<span class="full">'+name+'</span><span class="compact">'+short+'</span></a>'
+ return '<a href="'+href+'" aria-label="'+name+'"'+(selected?' aria-current="page"':'')+'>'+projectIcon(i?i+29:'home')+'<span class="full">'+name+'</span><span class="compact">'+short+'</span></a>'
 }).join('')
 shadow.innerHTML='<style>@import url(/nav.css);</style><header><div class="bar"><a class="brand" href="/" aria-label="江岸通首页">'+brand+'<b>江岸通</b></a><nav aria-label="主要服务">'+serviceLinks+'</nav><div class="buttons"><a id="switchView" href="/admin/" hidden>管理后台</a><button id="theme"></button><button id="account">我的账号</button></div></div></header><dialog id="dialog" aria-labelledby="cap"><div class="row"><h2 id="cap">登录</h2><button aria-label="关闭" id="close">×</button></div><div id="body"></div><p id="notice" role="alert"></p></dialog>'
 setTheme(theme)
@@ -97,6 +94,6 @@ function notifyAccount(){try{localStorage.setItem('jat.sessionChanged',String(Da
 window.addEventListener('storage',e=>{if(e.key==='jat.sessionChanged'&&(area==='admin'||profile?.admin))location.reload()})
 window.addEventListener('pageshow',e=>{if(e.persisted&&(area==='admin'||profile?.admin))location.reload()})
 q('#account').onclick=()=>login()
-window.T06={ready,api,login,setTheme,request:async(a,op,data={})=>{await ready;return post(a,op,data)}}
+window.T06={projectIcon,ready,api,login,setTheme,request:async(a,op,data={})=>{await ready;return post(a,op,data)}}
 })()
 

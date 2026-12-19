@@ -69,3 +69,20 @@ dialog{border:1px solid var(--line);color:var(--ink);border-radius:22px;backgrou
  .navlink em{font-size:10px;min-width:15px}
  .utilities{gap:3px}
 }
+
+#title{display:inline-flex;align-items:center;gap:9px;--jat-size:39px}
+.navlink{--jat-size:28px}
+.stamp:has(.jat-symbol){background:none!important;--jat-size:36px}
+.empty .stamp:has(.jat-symbol){--jat-size:55px}
+.quick{--jat-size:29px}
+@media(max-width:760px){
+ #title{--jat-size:33px;gap:5px}
+ .quick{--jat-size:23px}
+ .navlink:has(.jat-symbol){--jat-size:25px;position:relative;flex-direction:column;flex-wrap:nowrap;gap:1px;min-height:56px}
+ .navlink:has(.jat-symbol) em{position:absolute;top:1px;right:2px;padding-inline:3px}
+}
+@media(max-width:370px){
+ .navlink:has(.jat-symbol){--jat-size:23px}
+ .navlink:has(.jat-symbol) em{top:0;right:0}
+ .quick{--jat-size:21px;gap:4px}
+}

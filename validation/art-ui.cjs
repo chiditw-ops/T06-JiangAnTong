@@ -174,6 +174,8 @@ const app = async (browser,width,op) => {
     const location=path.join(process.env.T06_DATA_DIR,'letter.html');
     await file.saveAs(location);
     await offline.goto(pathToFileURL(location).href);
+    const logo = offline.locator('.brand img.jat-symbol');
+    assert(await logo.evaluate(el=>el.complete && el.naturalWidth>0 && el.src.startsWith('data:image/webp;base64,')), 'Offline project icon is missing');
     await unlock(offline);
     assert((await picture(offline))===chosen);
     await layout(offline);

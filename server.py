@@ -184,7 +184,7 @@ async def handle(req:Request,area:str,op:str):
     if not isinstance(data,dict):return error('请检查输入。',400)
     return await run_in_threadpool(dispatch,req,area,op,data)
 @app.get('/healthz')
-def health():return {'product':'JiangAnTong','version':4,'release':'4.4'}
+def health():return {'product':'JiangAnTong','version':4,'release':'4.5'}
 @app.get('/{name:path}')
 def public(name:str):
     if name in APPS or name=='admin':return RedirectResponse('/'+name+'/')
@@ -206,7 +206,7 @@ def main():
         return
     init()
     EXTRA=lanips() if args.lan and not PUBLIC_URL else []
-    print('JiangAnTong v4.4  '+LOCAL+'   AI '+('configured' if PROVIDER.token else 'unavailable'),flush=True)
+    print('JiangAnTong v4.5  '+LOCAL+'   AI '+('configured' if PROVIDER.token else 'unavailable'),flush=True)
     for s in EXTRA:print('Wi-Fi   '+s,flush=True)
     print('Front  '+LOCAL+'    Admin  '+LOCAL+'/admin/',flush=True)
     if not args.no_browser and not PUBLIC_URL:

@@ -239,3 +239,7 @@ html.large .shell h2,html.large #pop h2{font-size:1.48rem}
  html.large #access button,html.large #tabs button{flex-basis:47%}
  .heading .actions button{font-size:.83rem}
 }
+
+.brandbar .identity>.jat-symbol{--jat-size:48px}
+@media(max-width:870px){.brandbar .identity>.jat-symbol{--jat-size:38px}}
+@media(max-width:360px){.brandbar .identity>.jat-symbol{--jat-size:34px}}

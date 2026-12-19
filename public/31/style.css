@@ -263,3 +263,5 @@ body:has(#chat31[open]){overflow:hidden}
  #chat31Privacy{max-height:38px;overflow:auto}
 }
 
+.row.brand>.jat-symbol{--jat-size:46px}
+@media(max-width:870px){.row.brand>.jat-symbol{--jat-size:36px}}

@@ -19,6 +19,24 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
  for(const area of (quick?['']:['','30','31','32','33','34','admin'])){
   if(area)await p.goto(origin+'/'+area+'/')
   await p.waitForSelector('#hub nav a')
+  const icons = p.locator('#hub nav img.jat-symbol')
+  assert.equal(await icons.count(), 6)
+  await icons.evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())))
+  if(!area){
+   for(let i=0;i<5;i++){
+    await p.locator('#dots button').nth(i).click()
+    const selector='img[src="/img/project-'+(30+i)+'.webp"]'
+    await p.locator('#category '+selector).evaluate(el=>el.decode())
+    assert.equal(await p.locator('#directory h3 '+selector).count(),1)
+   }
+   await p.locator('#dots button').first().click()
+  } else if(area==='admin'){
+   await p.locator('#rail img.jat-symbol').first().waitFor()
+   assert.equal(await p.locator('#rail img.jat-symbol').count(),5)
+  } else {
+   const title=area==='34'?'.brandbar .identity':'.brand'
+   await p.locator(title+' img[src="/img/project-'+area+'.webp"]').first().waitFor()
+  }
   for(const theme of (quick?['light']:['light','dark'])){
    await p.evaluate(s=>window.T06.setTheme(s),theme)
    for(const width of (quick?[390,320]:[320,360,390,430,768,870,871,1366])){
@@ -27,10 +45,17 @@ const {chromium}=require('playwright'),assert=require('node:assert/strict'),path
     const measures=await p.evaluate(()=>{
      const h=document.querySelector('#hub').shadowRoot,n=h.querySelector('nav'),b=n.getBoundingClientRect(),a=[...n.querySelectorAll('a')],r=a.map(e=>e.getBoundingClientRect())
      const brand=h.querySelector('.brand').getBoundingClientRect(),controls=h.querySelector('.buttons').getBoundingClientRect()
-     return {width:window.innerWidth,doc:document.documentElement.scrollWidth,bottom:b.bottom,top:b.top,left:b.left,right:b.right,scroll:n.scrollWidth,width2:n.clientWidth,buttons:a.length,btnWidth:Math.min(...r.map(b=>b.width)),active:n.querySelector('[aria-current]')?.pathname||'',pad:getComputedStyle(document.body).paddingBottom,brand:brand.right,controls:controls.left}
+     const visible=[...n.querySelectorAll('img.jat-symbol'),...document.querySelectorAll('#category .jat-symbol,#directory .jat-symbol,.brand .jat-symbol,.brandbar .jat-symbol,#rail .navlink .jat-symbol')]
+     if(innerWidth>870)visible.push(...document.querySelectorAll('#rail .entry .jat-symbol'))
+     const bad=visible.filter(img=>{
+      const r=img.getBoundingClientRect(),parent=img.parentElement.getBoundingClientRect()
+      return r.width<19 || r.width>55 || Math.abs(r.width-r.height)>1 || r.left<parent.left-1 || r.right>parent.right+1
+     })
+     return {iconErrors:bad.map(e=>e.src),width:window.innerWidth,doc:document.documentElement.scrollWidth,bottom:b.bottom,top:b.top,left:b.left,right:b.right,scroll:n.scrollWidth,width2:n.clientWidth,buttons:a.length,btnWidth:Math.min(...r.map(b=>b.width)),active:n.querySelector('[aria-current]')?.pathname||'',pad:getComputedStyle(document.body).paddingBottom,brand:brand.right,controls:controls.left}
     })
     if(quick||width===390&&theme==='light'&&['','33'].includes(area))await shot((area||'home')+width)
     const fail=(message)=>{throw Error(JSON.stringify({area,width,theme,message,measures}))}
+    if(measures.iconErrors.length)fail('oversize, hidden or clipped project icon')
     if(measures.doc>width||measures.width!==width||measures.brand>measures.controls+0.5)fail('horizontal overflow')
     if(area!=='admin'&&measures.active!==(area?'/'+area+'/':'/'))fail('active route')
     if(width<=870){

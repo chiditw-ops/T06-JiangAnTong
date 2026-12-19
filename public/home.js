@@ -1,24 +1,24 @@
 (()=>{
 const $=id=>document.getElementById(id),api=T06.api
 const menu=[
- ['市集开店','三句话，开一家街角小店','核对 AI 整理的商品和标价，检查宣传用语，顾客扫码就能询价。','巷里集','开店 摊主 摊位 问价格 询价 花摊 专卖 商品 定价 市集 分享 营业 扫码 二维码 店铺','<path d="M3 10 5 4h14l2 6a3 3 0 0 1-6 0 3 3 0 0 1-6 0 3 3 0 0 1-6 0ZM5 13v7h14v-7m-9 7v-5h4v5"/>'],
- ['企业诊断','预算有限，哪个流程先改？','从一张业务样单出发，按问题和预算比较三种 AI 方案。','知径','诊断 报价 经营 盘点 管理 AI 流程 库存 对账 制造 提效 预算 改造 样单 质检 整改 报告 成本 企业','<path d="M4 3v17h17M9 15v-3m5 3V9m5 6V5"/>'],
- ['住客服务','入住巴公房子，先读这份指南','中英文询问早餐、出行和建筑故事，也可以直接联系接待台。','巴公房子','住宿 酒店 客房 住客 问答 翻译 交通 景点 入住 退房 早餐 前台 洗衣 历史 接待 房子 guest hotel reception breakfast','<path d="M4 21v-9a8 8 0 0 1 16 0v9M2 21h20M9 21v-9a3 3 0 1 1 6 0v9M5 4l2 2m10 0 2-2"/>'],
- ['时间胶囊','寄给十年后的自己，写点什么？','写一封信，用 AI 绘制信笺，随信加密保存。可选 NFC 读信。','Mark 印','加密 信箱 写信 AI绘图 AI生成 信笺 图案 插画 配图 画风 胶囊 未来 十年 寄信 隐私 密信 余量 容量 nfc 写作 封存 卡片','<rect x="3" y="5" width="18" height="14" rx="3"/><path d="m4 7 8 6 8-6"/>'],
- ['咖啡排班','远程上岗，从确认班次开始','确认上岗资格，按可用时段排班，临时替班由接班人亲自确认。','同班咖啡','机器人 排班 临时 替班 请假 培训 工时 团队 无障碍 读屏 远程 打卡 考勤 上岗 咖啡 工作 计时 结算 员工','<path d="M4 9h13v4a6.5 6.5 0 0 1-13 0ZM17 10h2a2.5 2.5 0 0 1 0 5h-2M3 21h17M8 3v2m5-2v2"/>']
+ ['市集开店','三句话，开一家街角小店','核对 AI 整理的商品和标价，检查宣传用语，顾客扫码就能询价。','巷里集','开店 摊主 摊位 问价格 询价 花摊 专卖 商品 定价 市集 分享 营业 扫码 二维码 店铺'],
+ ['企业诊断','预算有限，哪个流程先改？','从一张业务样单出发，按问题和预算比较三种 AI 方案。','知径','诊断 报价 经营 盘点 管理 AI 流程 库存 对账 制造 提效 预算 改造 样单 质检 整改 报告 成本 企业'],
+ ['住客服务','入住巴公房子，先读这份指南','中英文询问早餐、出行和建筑故事，也可以直接联系接待台。','巴公房子','住宿 酒店 客房 住客 问答 翻译 交通 景点 入住 退房 早餐 前台 洗衣 历史 接待 房子 guest hotel reception breakfast'],
+ ['时间胶囊','寄给十年后的自己，写点什么？','写一封信，用 AI 绘制信笺，随信加密保存。可选 NFC 读信。','Mark 印','加密 信箱 写信 AI绘图 AI生成 信笺 图案 插画 配图 画风 胶囊 未来 十年 寄信 隐私 密信 余量 容量 nfc 写作 封存 卡片'],
+ ['咖啡排班','远程上岗，从确认班次开始','确认上岗资格，按可用时段排班，临时替班由接班人亲自确认。','同班咖啡','机器人 排班 临时 替班 请假 培训 工时 团队 无障碍 读屏 远程 打卡 考勤 上岗 咖啡 工作 计时 结算 员工']
 ]
-const icon=i=>'<span class="icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">'+menu[i][5]+'</svg></span>'
+const icon=i=>T06.projectIcon(30+i)
 const fav=i=>'<a class="fav" href="/'+(i+30)+'/">'+icon(i)+menu[i][0]+'</a>'
 let idx=0,user,request=0
 $('date').textContent=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',month:'long',day:'numeric',weekday:'short'}).format(new Date())
 function feature(n){
- idx=(n+5)%5;const [title,head,sub,brand]=menu[idx];$('category').textContent=brand+'　 /　'+title;$('head').textContent=head;$('sub').textContent=sub;$('picture').src='/img/'+(30+idx)+'.webp';$('picture').alt=title;$('focus').href='/'+(idx+30)+'/'
+ idx=(n+5)%5;const [title,head,sub,brand]=menu[idx];$('category').innerHTML=icon(idx);$('category').append(brand+'　/　'+title);$('head').textContent=head;$('sub').textContent=sub;$('picture').src='/img/'+(30+idx)+'.webp';$('picture').alt=title;$('focus').href='/'+(idx+30)+'/'
  Array.from($('dots').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===idx)))
- $('rail').innerHTML=menu.map(([t,h,s,b],i)=>i===idx?'':'<a class="entry" href="/'+(30+i)+'/"><div class="mini"><img src="/img/'+(30+i)+'.webp" alt=""><span class="flag">AI 生成</span></div><div><small>'+t+'</small><b>'+h+'</b></div></a>').join('')
+ $('rail').innerHTML=menu.map(([t,h,s,b],i)=>i===idx?'':'<a class="entry" href="/'+(30+i)+'/"><div class="mini"><img src="/img/'+(30+i)+'.webp" alt=""><span class="flag">AI 生成</span></div><div><small>'+icon(i)+t+'</small><b>'+h+'</b></div></a>').join('')
 }
 menu.forEach(([name,head,sub,label],i)=>{const btn=document.createElement('button');btn.ariaLabel='查看'+name;btn.onclick=()=>feature(i);$('dots').append(btn)})
 $('prev').onclick=()=>feature(idx-1);$('next').onclick=()=>feature(idx+1);feature(0)
-$('directory').innerHTML=menu.map(([name,head,sub,label],i)=>'<a class="dir" href="/'+(30+i)+'/"><div class="mini"><img loading="lazy" alt="" src="/img/'+(30+i)+'.webp"><span class="flag">AI 生成</span></div><small>'+label+'</small><h3>'+name+'</h3><p>'+sub+'</p><span class="directoryLink">进入服务　↗</span></a>').join('')
+$('directory').innerHTML=menu.map(([name,head,sub,label],i)=>'<a class="dir" href="/'+(30+i)+'/"><div class="mini"><img loading="lazy" alt="" src="/img/'+(30+i)+'.webp"><span class="flag">AI 生成</span></div><small>'+label+'</small><h3>'+icon(i)+name+'</h3><p>'+sub+'</p><span class="directoryLink">进入服务　↗</span></a>').join('')
 let tx=0,ty=0
 $('hero').addEventListener('touchstart',e=>{tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true})
 $('hero').addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;if(Math.abs(dx)>50&&Math.abs(dx)>1.7*Math.abs(dy))feature(idx+(dx<0?1:-1))},{passive:true})
@@ -89,7 +89,9 @@ async function search(useModel){
    const b=block('article','hit'+(it.category==='AI 推荐'?' primaryHit':''))
    const a=block('a','hitLink');a.href=it.path
    const lead=block('div','hitTop')
-   lead.append(block('small','',it.category),block('span','',menu[it.id-30][0]+' ↗'))
+   const label=block('span','hitService',menu[it.id-30][0]+' ↗')
+   label.insertAdjacentHTML('afterbegin',icon(it.id-30))
+   lead.append(block('small','',it.category),label)
    a.append(lead,block('strong','',it.title),block('span','hitNote',it.summary));b.append(a)
    if(ai&&it.category==='AI 推荐'&&['hotel','consult'].includes(it.key)&&!offered.has(it.id)&&!aiIssue){
     b.append(shortcut(it.id,q));offered.add(it.id)
@@ -125,7 +127,7 @@ $('close').onclick=()=>$('box').close()
 $('edit').onclick=()=>{
  if(!user)return summary()
  $('modalTitle').textContent='编辑常用服务'
- $('inside').innerHTML=menu.map((m,i)=>'<label class="selectRow">'+m[0]+'<input type="checkbox" value="'+(30+i)+'" '+(user.pins.includes(30+i)?'checked':'')+'></label>').join('')+'<button class="pill" id="save">保存</button><p id="err" role="alert"></p>';$('box').showModal()
+ $('inside').innerHTML=menu.map((m,i)=>'<label class="selectRow">'+icon(i)+m[0]+'<input type="checkbox" value="'+(30+i)+'" '+(user.pins.includes(30+i)?'checked':'')+'></label>').join('')+'<button class="pill" id="save">保存</button><p id="err" role="alert"></p>';$('box').showModal()
  $('save').onclick=async()=>{try{user=await api('pins',{pins:Array.from(document.querySelectorAll('#inside :checked'),e=>Number(e.value))});Object.assign(await T06.ready,user);pins();$('box').close()}catch(e){$('err').textContent=e.message}}
 }
 $('privacy').onclick=()=>{$('modalTitle').textContent='隐私与使用说明';$('inside').innerHTML='<p>访客资料与当前浏览器的会话关联。首次注册可保留访客资料。清理浏览器数据或退出前，请先保存需要的文件。</p><p>使用 AI 功能时，相应问题或经确认的内容将交由服务方配置的模型处理。请勿输入证件、密码和其他敏感资料。金额、库存与服务条件以业务页面核对的记录为准。</p><p>顾客店铺页对持有分享地址的人开放。密信只在本机解锁，请单独妥善保管口令。登录用户在共用电脑上使用后请退出。</p><p>站内配图均为 AI 生成的视觉示意，实际服务请向经营者确认。</p>';$('box').showModal()}

@@ -29,7 +29,7 @@ def start():
         for k in range(55):
             if p.poll() is not None: raise Exception('startup error')
             try:
-                health=call('/healthz');assert health['release']=='4.4';print(health);break
+                health=call('/healthz');assert health['release']=='4.5';print(health);break
             except OSError:time.sleep(.15)
         else:raise Exception('over time')
         yield

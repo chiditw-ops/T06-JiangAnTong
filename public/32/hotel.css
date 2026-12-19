@@ -148,3 +148,12 @@ footer button{flex:none}
  html[lang=en] #groups:has(button:nth-child(4)) button{flex-basis:46%}
 }
 
+.serviceBar .brand>.jat-symbol{--jat-size:49px}
+.hotelName{display:inline-flex;align-items:center;gap:6px;--jat-size:30px}
+@media(max-width:870px){.serviceBar .brand>.jat-symbol{--jat-size:39px}}
+@media(max-width:460px){.serviceBar .brand{gap:5px}.serviceBar .brand>.jat-symbol{--jat-size:34px}}
+@media(max-width:380px){
+ .serviceBar .brand>.jat-symbol{--jat-size:29px}
+ .hotelName{--jat-size:24px;font-size:13px;gap:4px}
+ html[lang=en] .serviceBar .brand h1{font-size:15px;line-height:1.13}
+}

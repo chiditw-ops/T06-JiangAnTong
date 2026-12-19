@@ -213,13 +213,33 @@ dialog>*+*{margin-top:16px}dialog h2{font-size:23px}dialog .box{white-space:pre-
  #envelope>header .actions button{padding-inline:6px;font-size:12px}
  #envelope>header .actions #info,#envelope>header #supportOpen{width:38px;min-width:38px}
 }
+
+#envelope .brand>.jat-symbol{height:44px;width:44px;display:block;flex:none;object-fit:contain;filter:drop-shadow(0 2px 1px #39136b1c)}
+@media(max-width:870px){
+ #envelope .brand>.jat-symbol{width:35px;height:35px}
+ #envelope>header .brand{gap:5px}
+}
+@media(max-width:670px){#envelope .brand .identity{display:none}}
+@media(max-width:495px){
+ #envelope>header #supportOpen{font-size:0;gap:0;width:40px;height:40px;padding:0}
+ #envelope>header #supportOpen svg{width:18px;height:18px}
+}
+@media(max-width:375px){
+ #envelope>header .brand{gap:3px}
+ #envelope .brand>.jat-symbol{height:29px;width:29px}
+ #envelope>header .actions button{padding-inline:5px}
+}
+@media(max-width:330px){
+ #envelope>header .actions button{padding-inline:4px}
+ #envelope .brand>.jat-symbol{height:26px;width:26px}
+}
 </style>
 <link rel="stylesheet" href="/support.css">
 <script defer src="/support.js"></script>
 </head>
 <body><div id="hub"></div>
 <div id="envelope">
-<header><div class="brand"><span class="identity">Mark<span class="seal">印</span></span><span class="subtitle">时间胶囊</span></div>
+<header><div class="brand"><img class="jat-symbol" src="/img/project-33.webp" alt="" width="40" height="40" aria-hidden="true" draggable="false"><span class="identity">Mark<span class="seal">印</span></span><span class="subtitle">时间胶囊</span></div>
 <div class="actions"><button id="info" aria-label="隐私说明"></button><button id="mailBox">我的信箱</button><button id="restart" class="secondary"></button></div></header>
 <main>
 <aside>
@@ -866,11 +886,18 @@ async function pictureAsData(url){
 async function backup(){
  const key=token,button=$("#save");button.disabled=true;
  try{
+  const symbol=$('#envelope .brand .jat-symbol')
+  const iconURL=symbol && symbol.getAttribute('src')
+  let offlineShell=shellHTML
+  if(iconURL&&!iconURL.startsWith('data:')){
+   try{offlineShell=shellHTML.replace(iconURL,await pictureAsData(iconURL))}
+   catch{offlineShell=shellHTML.replace(symbol.outerHTML,'')}
+  }
   const pictures=(await cachedImages)||await Promise.all(pictureSources.map(pictureAsData));
   if(!validToken(key)||token!==key||!button.isConnected)return;
   const code=$("#capsule").textContent.replace(/^const savedToken=.*$/m,'const savedToken="'+key+'";').replace(/^const pictureSources=.*$/m,'const pictureSources='+JSON.stringify(pictures)+';');
   const head='<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src \'none\';script-src \'unsafe-inline\';style-src \'unsafe-inline\';img-src data: blob:;base-uri \'none\';form-action \'none\'"><title>Mark 印 · 私人信件</title>'+$("#letters-css").outerHTML+'</head>';
-  download('<!doctype html><html lang="zh-CN">'+head+'<body>'+shellHTML+'<script id="capsule">'+code+'<\/script></body></html>',"Mark-私密信件.html","text/html;charset=utf-8");
+  download('<!doctype html><html lang="zh-CN">'+head+'<body>'+offlineShell+'<script id="capsule">'+code+'<\/script></body></html>',"Mark-私密信件.html","text/html;charset=utf-8");
   unsavedEnvelope=false;err("");
  }catch{if(button.isConnected)err("配图暂时无法打包。请先复制密文妥善保存，再重试下载。")}
  finally{button.disabled=false}

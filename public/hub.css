@@ -12,3 +12,10 @@ html{scroll-padding-top:12px}button{touch-action:manipulation}button:not(:disabl
  body:has(>#hub:not([hidden])){padding-bottom:var(--t06-bottom)}
  body #toast[role=status],body #notice[aria-live]{bottom:calc(var(--t06-bottom) + 14px)}
 }
+
+/* The same service artwork is used in the heading, portal and management console. */
+img.jat-symbol{display:block;box-sizing:border-box;width:var(--jat-size,32px);height:var(--jat-size,32px);flex:none;object-fit:contain;border-radius:0;user-select:none;pointer-events:none;filter:drop-shadow(0 2px 1px #29185b18)}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){
+ a .jat-symbol{transition:translate .2s ease}
+ a:hover .jat-symbol{translate:0 -1px}
+}
